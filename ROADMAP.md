@@ -45,7 +45,7 @@ This repository's product is a **weight-sweep archive** with reference-direction
 
 ## Current state vs target
 
-State was checked at `7946bc1` / v0.1.1, then updated as phases landed. Phase 1, phase 2, phase 3, and phase 4 boxes below are checked against this tree (package 0.7.0). Appendix item 7, the domain-wall image, is also in this tree as a THRML simulation. Continuous ZDT1/ZDT2/DTLZ2 have two NumPy columns, neither of them THRML: the exact-\(E_w\) weight-sweep, and a classical generational U-NSGA-III fidelity column beside it. Spike triage is a docs process under `docs/spikes/`. It is not another column and not a sampler.
+State was checked at `7946bc1` / v0.1.1, then updated as phases landed. Phase 1, phase 2, phase 3, and phase 4 boxes below are checked against this tree (package 0.7.1). Appendix item 7, the domain-wall image, is also in this tree as a THRML simulation. Continuous ZDT1/ZDT2/DTLZ2 have two NumPy columns, neither of them THRML: the exact-\(E_w\) weight-sweep, and a classical generational U-NSGA-III fidelity column beside it. Spike triage is a docs process under `docs/spikes/`. It is not another column and not a sampler.
 
 | Piece | Now | Target |
 |-------|-----|--------|
