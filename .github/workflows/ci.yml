@@ -41,6 +41,10 @@ jobs:
         run: python demos/run_domain_wall.py --smoke
         env:
           JAX_PLATFORMS: cpu
+      - name: Grid Ising & Potts demo smoke
+        run: python demos/run_grid_thrml.py --smoke
+        env:
+          JAX_PLATFORMS: cpu
 
   default-path:
     runs-on: ubuntu-latest
@@ -118,8 +122,9 @@ jobs:
           for pkg in ("jax", "thrml", "numba", "torx"):
               assert importlib.util.find_spec(pkg) is None, f"{pkg} must not be installed"
           import unsga3_extropic
-          from unsga3_extropic.problems import continuous
+          from unsga3_extropic.problems import GridIsingProblem, GridPottsProblem, continuous
           from unsga3_extropic.classical import igd, unsga3
+          _ = GridIsingProblem(), GridPottsProblem()
           print("py310 numpy-only import: ok", unsga3_extropic.__version__)
           PY
           python -m pytest -q -m 'not thrml and not torx and not deep'
