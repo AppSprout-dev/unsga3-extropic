@@ -52,7 +52,7 @@ src/unsga3_extropic/
   weights.py            # simplex / Das–Dennis directions
   loop.py               # WeightSweepLoop
   backends/
-    thrml_ising.py      # THRML IsingEBM block Gibbs + anneal
+    thrml_ising.py      # THRML IsingEBM k-color block Gibbs + anneal
     thrml_potts.py      # THRML CategoricalEBMFactor block Gibbs + weight rescale
     thrml_domain_wall.py # Potts chain as domain-wall Ising (THRML simulation)
     ew_metropolis.py    # exact E_w Metropolis (NumPy bit-flip and continuous box)
@@ -61,6 +61,8 @@ src/unsga3_extropic/
   problems/
     codon_ising.py      # two-term Ising chain
     potts_chain.py      # two-term Potts chain
+    grid_ising.py       # sparse degree-<=16 2-D lattice Ising (2/4-color)
+    grid_potts.py       # sparse degree-<=16 2-D lattice Potts (2-color)
     continuous.py       # ZDT1, ZDT2, DTLZ2 objectives (NumPy, not THRML)
   classical/            # classical continuous U-NSGA-III (NumPy fidelity column)
     sbx.py              # simulated binary crossover
@@ -71,6 +73,7 @@ benchmarks/             # run-record schema, smoke append CLI, deep runner, orac
 demos/run_codon_thrml.py
 demos/run_potts_thrml.py
 demos/run_domain_wall.py
+demos/run_grid_thrml.py
 demos/run_torx_pswap.py # optional; needs the torx extra
 docs/fidelity_hooks.md
 docs/nd_kernel.md       # optional nondominated kernel (profile + before/after)
@@ -85,8 +88,9 @@ tests/
 | `WeightSweepLoop`, archive, weights | implemented |
 | Optional ND ranking kernel (`jit` / `cuda`) | opt-in via `nondominated_mask(..., backend=...)` or `UNSGA3_ND_BACKEND`. Default `loop` path unchanged. See [docs/nd_kernel.md](docs/nd_kernel.md) |
 | EBR spike: lowest-energy selection, energy-plateau stop | opt-in (`unsga3_extropic.ebr`, `ExactEwMetropolisBackend(plateau=...)`). Default path unchanged. See [docs/ebr_note.md](docs/ebr_note.md) |
-| `ThrmlIsingBackend` | implemented (THRML 0.1.4 API) |
+| `ThrmlIsingBackend` | implemented (THRML 0.1.4 API, default checkerboard or explicit `k`-color blocks) |
 | `ThrmlPottsBackend` + `PottsChainProblem` | implemented (THRML 0.1.4 categorical API) |
+| `GridIsingProblem` + `GridPottsProblem` | implemented (sparse 2-D lattice `max_degree <= 16`, 2-color & 4-color diagonal grids + `demos/run_grid_thrml.py`) |
 | Domain-wall Ising image of that Potts chain | THRML simulation (`ThrmlDomainWallBackend`, issue #10). Not Z1, not `codon_opt` |
 | `ExactEwMetropolisBackend` | implemented (NumPy bit-flip, not THRML) |
 | `ExactEwContinuousBackend` + ZDT1/ZDT2/DTLZ2 | implemented (NumPy box Metropolis, not THRML, not U-NSGA-III). Yardstick table: `benchmarks/ORACLE_RESULTS.md` |
@@ -109,6 +113,7 @@ pytest -q -m 'not torx'
 python demos/run_codon_thrml.py --smoke
 python demos/run_potts_thrml.py --smoke
 python demos/run_domain_wall.py --smoke
+python demos/run_grid_thrml.py --smoke
 ```
 
 `pytest` skips tests marked `thrml` when JAX or THRML is missing (`pytest -m 'not thrml and not torx'` runs only the NumPy tests). Tests marked `torx` skip when `extro-torx` is missing. CI's core job does not install that extra.
@@ -137,6 +142,7 @@ Default demos (no `--smoke`):
 python demos/run_codon_thrml.py
 python demos/run_potts_thrml.py
 python demos/run_domain_wall.py
+python demos/run_grid_thrml.py
 ```
 
 A measured Potts smoke can also be appended to the benchmark log:
@@ -161,11 +167,11 @@ See [benchmarks/README.md](benchmarks/README.md) for the record schema.
 
 ### THRML Ising
 
-`ThrmlIsingBackend` asks the problem for `build_ising(w) -> (biases, edges, J)` so \(E_w\) stays on the Ising substrate. Edges must connect an even index to an odd index, because free blocks are `Block(nodes[::2])` and `Block(nodes[1::2])`. A path meets that rule. An edge inside one parity is rejected before sampling.
+`ThrmlIsingBackend` asks the problem for `build_ising(w) -> (biases, edges, J)` so \(E_w\) stays on the Ising substrate. When `coloring` is omitted (`None`), free blocks default to the documented even/odd checkerboard `Block(nodes[::2])` and `Block(nodes[1::2])`, and same-parity edges are rejected before importing JAX. Passing an explicit `coloring` (partitioning `0..n_spins-1` into independent vertex blocks) enables general \(k\)-color block Gibbs sampling (such as `GridIsingProblem` 2-color checkerboards and 4-color diagonal grids with `max_degree <= 16`). Monochromatic edges inside any block raise `ValueError` before JAX is imported.
 
 ### THRML Potts
 
-`ThrmlPottsBackend` asks the problem for `build_potts(w) -> (unary W, edges, pairwise W)`. Those tensors are THRML weights: `FactorizedEBM` energy is \(-\sum W[\mathrm{state}]\), so a cost table is stored with a minus sign (see `PottsChainProblem.build_potts`). Annealing multiplies both tensors by beta and rebuilds `FactorSamplingProgram`. The schedule object itself has no temperature field.
+`ThrmlPottsBackend` asks the problem for `build_potts(w) -> (unary W, edges, pairwise W)`. Those tensors are THRML weights: `FactorizedEBM` energy is \(-\sum W[\mathrm{state}]\), so a cost table is stored with a minus sign (see `PottsChainProblem.build_potts` and `GridPottsProblem.build_potts`). Annealing multiplies both tensors by beta and rebuilds `FactorSamplingProgram`. The schedule object itself has no temperature field.
 
 Pass an explicit `coloring` (a partition of the sites into independent sets), or leave it as the even/odd chain coloring. An edge with both ends in one block raises `ValueError` before JAX is imported.
 
