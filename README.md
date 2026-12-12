@@ -19,6 +19,7 @@ The outer loop samples one reference direction at a time, pools the candidates, 
 | `ExactEwContinuousBackend` | **NumPy, not THRML.** One-coordinate truncated-normal Metropolis on a box (`step_scale=0.1`), same exact \(E_w\). Used for continuous ZDT1, ZDT2, and DTLZ2, which are not Ising energies. No surrogate is fit into `IsingEBM`. Not U-NSGA-III. |
 | `unsga3_extropic.classical` | **NumPy classical U-NSGA-III fidelity column.** Generational population, Das–Dennis directions, SBX, polynomial mutation, closer-in-niche tournament. Same ZDT1/ZDT2/DTLZ2 yardstick as the ExactEw table. Not THRML, not Ising, not Potts, and not called by `WeightSweepLoop`. |
 | `TorxPswapCircuit` | **Torx, optional, default off.** Two-pbit `PSWAP` on `DiscretePCircuit`, sampled with `BranchingSimulator`, as in the [Torx quickstart](https://docs.torx.ai/en/latest/) (`extro-torx` 0.0.3, Python ≥ 3.10; 0.0.2 required ≥ 3.11). `theta` is the logit of the swap probability. Not a `SamplingBackend`, not a THRML program, and not a hardware runner. |
+| `TorxDfgChainSampler` | **Torx `DFG`, optional, default off.** Two-node binary directed factor graph `x0 -> x1` using `extro-torx` 0.0.3 `torx.DFG`, `AbstractMatrixFactor`, `DeterministicFactor`, and `JaxPRNGSampler`, checked against its exact analytical joint distribution. Lazy-imported; not a `SamplingBackend`, not THRML, not Thermalizers, and not a hardware runner. |
 | Not in this repo | Thermalizers and device execution. The domain-wall path above is a THRML simulation of the in-repo Potts chain. |
 
 Source for the library: [extropic-ai/thrml](https://github.com/extropic-ai/thrml). Pinned floor: THRML 0.1.4.
@@ -60,6 +61,7 @@ src/unsga3_extropic/
     ew_metropolis.py    # exact E_w Metropolis (NumPy bit-flip and continuous box)
   domain_wall.py        # thermometer compile / decode (no JAX)
   torx_circuit.py       # optional Torx PSWAP circuit (not the search loop)
+  torx_dfg.py           # optional extro-torx 0.0.3 DFG chain sampler (not the search loop)
   problems/
     codon_ising.py      # two-term Ising chain
     potts_chain.py      # two-term Potts chain
@@ -77,6 +79,7 @@ demos/run_potts_thrml.py
 demos/run_domain_wall.py
 demos/run_grid_thrml.py
 demos/run_torx_pswap.py # optional; needs the torx extra
+demos/run_torx_dfg.py   # optional; needs the torx extra (>= 0.0.3)
 docs/fidelity_hooks.md
 docs/nd_kernel.md       # optional nondominated kernel (profile + before/after)
 docs/ebr_note.md        # Energy-Based Reasoners note: what transfers, claim status, spike verdict
@@ -101,7 +104,7 @@ tests/
 | `CodonIsingProblem` + demo | implemented, THRML Ising smoke |
 | Front harness (HV, GD, coverage, `.npy`/`.npz`) | implemented |
 | Benchmark JSONL records | implemented (`benchmarks/`). `profile=smoke` and `profile=default` are the demos. `profile=deep` is `benchmarks/run_deep.py` |
-| Torx `PSWAP` circuit | optional extra `torx` (`extro-torx` 0.0.3, Python ≥ 3.10; 0.0.2 required ≥ 3.11), default off. Not the search loop |
+| Torx `PSWAP` circuit & `DFG` sampler | optional extra `torx` (`extro-torx>=0.0.3`, Python ≥ 3.10; 0.0.2 required ≥ 3.11), default off. Not the search loop |
 | Thermalizers / hardware | not implemented (2026-12-12 check: no public package or API) |
 | Reference-direction niching | implemented on the weight-sweep archive (ideal–nadir normalization, perpendicular association, closer occupant). `WeightSweepLoop` has no crossover or mutation. The classical column niching lives in `unsga3_extropic.classical` |
 | CI | GitHub Actions: core tests install `.[dev,cpu,kernels]` so the optional jit ranking tests run; `default-path` installs `.[dev,cpu]` only and checks that the default ranking path imports neither numba nor `kernels`; `py310-numpy` runs the JAX-free NumPy suite on Python 3.10; a separate job runs the Torx smoke. GPU kernel tests skip without a device. Deep benchmarks are `workflow_dispatch` only (`.github/workflows/deep.yml`) |
@@ -121,12 +124,13 @@ python demos/run_grid_thrml.py --smoke
 
 `pytest` skips tests marked `thrml` when JAX or THRML is missing (`pytest -m 'not thrml and not torx'` runs only the NumPy tests). Tests marked `torx` skip when `extro-torx` is missing. CI's core job does not install that extra.
 
-Optional Torx circuit:
+Optional Torx circuit & DFG:
 
 ```bash
 pip install -e ".[dev,cpu,torx]"
 pytest -q -m torx
 python demos/run_torx_pswap.py
+python demos/run_torx_dfg.py
 ```
 
 Optional compiled ranking kernel (Numba; CUDA is used only when a GPU is present):
@@ -198,9 +202,11 @@ This path is NumPy. It does not sample an Ising or Potts energy, it does not cal
 python benchmarks/run_classical_unsga3.py
 ```
 
-### Torx PSWAP (optional)
+### Torx PSWAP & DFG (optional)
 
-`TorxPswapCircuit` in `unsga3_extropic.torx_circuit` builds the [Torx docs](https://docs.torx.ai/en/latest/) quickstart: `DiscretePCircuit([PSWAP([0, 1])])`, a logit parameter `log(p / (1 - p))` with `p = 0.3`, and `BranchingSimulator`. Sampling starts at `|10)`. The smoke checks the empirical stay and swap rates against `1 - p` and `p` at 20,000 samples. `WeightSweepLoop` does not call this circuit. Nothing here turns the circuit into a THRML energy model.
+`TorxPswapCircuit` in `unsga3_extropic.torx_circuit` builds the [Torx docs](https://docs.torx.ai/en/latest/) quickstart: `DiscretePCircuit([PSWAP([0, 1])])`, a logit parameter `log(p / (1 - p))` with `p = 0.3`, and `BranchingSimulator`. Sampling starts at `|10)`. The smoke checks the empirical stay and swap rates against `1 - p` and `p` at 20,000 samples.
+
+`TorxDfgChainSampler` in `unsga3_extropic.torx_dfg` builds a documented two-node binary directed factor graph (`x0 -> x1`) with `extro-torx` 0.0.3 (`torx.DFG`, `AbstractMatrixFactor`, `DeterministicFactor`, `DFGInfo`, and `JaxPRNGSampler`), comparing 4,096 empirical samples against the exact analytical joint distribution over `{00, 01, 10, 11}`. `WeightSweepLoop` does not call either Torx helper. Neither helper is a `SamplingBackend`, Thermalizers, or a hardware runner.
 
 ## License
 

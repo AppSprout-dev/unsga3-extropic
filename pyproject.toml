@@ -20,9 +20,9 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
 cpu = ["jax[cpu]>=0.4.30"]
-# extro-torx 0.0.3+ supports Python >= 3.10 (0.0.2 required >= 3.11). Optional extra only.
+# extro-torx 0.0.3+ supports Python >= 3.10 and provides torx.DFG (0.0.2 required >= 3.11). Optional extra only.
 # `pip install -e .` does not install it.
-torx = ["extro-torx>=0.0.2"]
+torx = ["extro-torx>=0.0.3"]
 kernels = ["numba>=0.59"]
 
 [tool.hatch.build.targets.wheel]
