@@ -96,10 +96,11 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev,cpu,torx]"
-      - name: Torx PSWAP smoke
+      - name: Torx smokes
         run: |
           python -m pytest -q -m torx
           python demos/run_torx_pswap.py
+          python demos/run_torx_dfg.py
         env:
           JAX_PLATFORMS: cpu
 
