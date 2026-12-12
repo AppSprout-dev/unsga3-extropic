@@ -3,4 +3,4 @@ problem=zdt1
 front_rows=21
 pf_rows=500
 pf_source=analytic-zdt1 n=500
-front=/workspace/benchmarks/records/oracle_fronts/zdt1_seed14.csv
+front=benchmarks/records/oracle_fronts/zdt1_seed14.csv

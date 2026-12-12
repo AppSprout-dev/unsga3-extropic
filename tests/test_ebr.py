@@ -67,10 +67,28 @@ def test_default_exact_ew_matches_main_digest():
     assert base.n_evals == 1 + 2 * (5 + 7 * 2)
 
 
-def test_plateau_that_never_fires_is_byte_identical():
+def test_plateau_window_ge_samples_is_byte_identical():
     # 7 samples per stage, window 7: k never reaches the window.
     base = _small_run()
     with_plateau = _small_run(plateau=PlateauStop(window=7))
+    assert _full_digest(with_plateau) == _full_digest(base)
+
+
+def test_plateau_active_window_never_firing_is_byte_identical():
+    # window=4 < n_samples=12 on a strictly improving downhill trace: the rule is
+    # evaluated at every step k >= 4, never fires, and stays byte-identical to plateau=None.
+    kwargs = dict(
+        n_bits=20,
+        objective_fn=_count_ones,
+        propose=_downhill_flip,
+        init_fn=lambda rng: np.ones(20),
+    )
+    run_args = dict(seed=0, betas=(50.0,), n_warmup=0, n_samples=12, steps_per_sample=1)
+    w = np.array([1.0, 0.0])
+    base = ExactEwMetropolisBackend(**kwargs).sample_weight(w, **run_args)
+    with_plateau = ExactEwMetropolisBackend(**kwargs, plateau=PlateauStop(window=4)).sample_weight(
+        w, **run_args
+    )
     assert _full_digest(with_plateau) == _full_digest(base)
 
 
@@ -247,6 +265,8 @@ def test_backend_plateau_same_window_fires_on_flat_energy():
 def test_running_best_ignores_nan():
     rb = PlateauStop.running_best
     assert rb(float("inf"), float("nan")) == float("inf")
+    assert rb(float("nan"), 2.0) == 2.0
+    assert rb(float("nan"), float("nan")) == float("inf")
     assert rb(2.0, float("nan")) == 2.0
     assert rb(2.0, 1.0) == 1.0
     assert rb(2.0, float("inf")) == 2.0
@@ -284,6 +304,8 @@ def test_plateau_neg_inf_fires_after_window_and_not_before():
     assert stop.stop_index(np.array([3.0, ninf, 7.0, 0.0, 0.0])) == 3
     assert not stop.should_stop([3.0, 2.0, ninf])
     assert stop.should_stop([ninf, ninf, ninf])
+    # Raw non-monotonic trace [-inf, finite]: new >= old, so old - new = -inf <= tol -> True.
+    assert PlateauStop(window=1).should_stop([ninf, 1.0])
 
 
 def test_backend_plateau_all_nan_energy_records_every_sample():

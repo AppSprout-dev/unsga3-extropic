@@ -28,7 +28,7 @@ V=.cursor/skills/verify-unsga3-extropic/scripts/verify.sh
 $V launch     # creates .venv (python3.12 > 3.11 > python3), pip install -e ".[dev,cpu,torx]", pip install pymoo
 ```
 
-Ready when it prints `READY venv=<path>`. CI uses Python 3.12; `extro-torx` needs >= 3.11. pymoo is not a package dependency; it is only for unsga3-bend's `ab/igd_vs_pymoo.py` (oracle journey). Override the venv with `VERIFY_VENV=/path`. Teardown of the venv is `rm -rf .venv` and is not part of normal cleanup.
+Ready when it prints `READY venv=<path>`. CI uses Python 3.12; `extro-torx` 0.0.3+ supports Python >= 3.10 (0.0.2 required >= 3.11). pymoo is not a package dependency; it is only for unsga3-bend's `ab/igd_vs_pymoo.py` (oracle journey). Override the venv with `VERIFY_VENV=/path`. Teardown of the venv is `rm -rf .venv` and is not part of normal cleanup.
 
 ## Doctor
 
@@ -42,10 +42,10 @@ It checks: HEAD SHA and branch; venv exists; `unsga3_extropic` imports from **th
 
 ```bash
 $V drive ci          # exact mirror of .github/workflows/ci.yml (test + torx jobs)
-$V drive demos       # three THRML smokes + proof of the runs.jsonl side effect
+$V drive demos       # three THRML smokes (default output stays in demos/_out/)
 $V drive torx        # pytest -m torx + PSWAP demo
 $V drive classical   # classical U-NSGA-III seed 1 on zdt1/zdt2/dtlz2; must be byte-identical to committed fronts
-$V drive oracle      # ExactEw continuous seed 1 + Bend IGD; igd= must equal committed sidecars
+$V drive oracle      # ExactEw continuous seed 1 + Bend IGD into evidence (preserving pre-fix historical CSVs)
 $V drive records     # append_run --stub/--smoke into evidence, schema-validated
 $V drive deep-codon  # run_deep.py --only codon --only exact_ew --skip-torx (~3 min CPU), redirected into evidence
 ```
@@ -57,6 +57,7 @@ Records snapshot (`benchmarks/records/{runs.jsonl,oracle_fronts,classical_unsga3
 - Each `drive` ends by re-snapshotting, so the harness's own writes become the new baseline.
 - Every later `drive`, and `cleanup`, recomputes the fingerprint and refuses with `changed since this run's last snapshot` if it differs. A hand edit or another run's write between drives is never reverted.
 - To recover: inspect the edit, move it aside (or commit it), then either restore the records to the harness state or abandon the run with `rm -rf .verify-evidence/.state` and restore by hand.
+- Pre-#24 leftover state: a run left over from the pre-#24 harness has only `.verify-evidence/.state/started_clean` and no `records.sha256`, so `cleanup` prints `no drive state` and will not restore its records. Inspect `git diff benchmarks/records` first, then recover manually with `git restore benchmarks/records && rm -rf .verify-evidence/.state`.
 
 ### Bend
 
@@ -69,12 +70,12 @@ Isolation: two runs in the same checkout collide on `benchmarks/records/runs.jso
 
 ## Evidence
 
-Default location: `.verify-evidence/<UTC stamp>/` in the repo (gitignored), or `VERIFY_EVIDENCE=/abs/path`. Contents: `<step>.log` transcripts, `SUMMARY.txt`, `demos_out/` (summary JSON, `.npy`/`.npz` fronts), `demos_runs_jsonl.numstat`, `classical_*_s1.md`, `classical_diff.txt`, `oracle_*_s1.md`, `oracle_runs.jsonl`, `oracle_diff.txt`, `records/`, `deep/`.
+Default location: `.verify-evidence/<UTC stamp>/` in the repo (gitignored), or `VERIFY_EVIDENCE=/abs/path`. Contents: `<step>.log` transcripts, `SUMMARY.txt`, `demos_out/` (summary JSON, `.npy`/`.npz` fronts), `demos_runs_jsonl.numstat`, `classical_*_s1.md`, `classical_diff.txt`, `oracle_*_s1.md`, `oracle_runs.jsonl`, `oracle_fronts/`, `records/`, `deep/`.
 
 Proof standards:
 - Drive the CLIs a user runs, not internal functions. Pytest is CI parity, not a substitute for a journey.
 - Prove the action and the end state: the printed metrics **and** the files the CLI writes (front `.npz`/CSV, JSONL rows, report markdown).
-- Side effects are part of the proof: demos append one row each to the tracked `runs.jsonl` (check the numstat), and benchmark CLIs rewrite tracked front CSVs. A rerun at the same SHA must reproduce committed fronts byte for byte (classical) or by `igd=` value (oracle).
+- Side effects are part of the proof: demos default to `demos/_out/` (leaving tracked `runs.jsonl` untouched unless `--append-log` is passed), classical reproduces committed fronts byte for byte, and oracle scores seed 1 into `$EVID/oracle_fronts/` matching the post-Hastings seed-1 `igd=` values while keeping historical pre-fix CSVs intact.
 - No mocks. THRML, Torx, and pymoo run for real on CPU. The only external boundary is unsga3-bend's IGD script, run as-is from the pinned private clone (or an explicit `UNSGA3_BEND_ROOT`).
 - Report the date, SHA, Python/JAX/THRML versions (from doctor), and each step's `rc`.
 

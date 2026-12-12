@@ -106,7 +106,10 @@ class PlateauStop:
     * ``+inf`` is an energy no better than anything else, so it never
       lowers the best.
     * ``-inf`` becomes the best. Nothing can improve on it, so the rule
-      fires once ``-inf`` has been the best for ``window`` samples.
+      fires at ``window + 1`` recorded samples once ``-inf`` has remained the
+      best for ``window`` consecutive steps (first ``k >= window`` where
+      ``best_trace[k - window] == best_trace[k] == -inf``), matching the
+      finite case.
     * While the best is still ``+inf`` (only ``NaN`` or ``+inf`` seen), the
       rule does not fire: there is no energy to call a plateau. The first
       finite best after ``+inf`` counts as an unbounded improvement.
@@ -124,12 +127,22 @@ class PlateauStop:
     @staticmethod
     def running_best(previous: float, value: float) -> float:
         """Next running best after ``value``. Start from ``math.inf``. ``NaN`` is ignored."""
+        p = float(previous)
+        if math.isnan(p):
+            p = math.inf
         v = float(value)
         if math.isnan(v):
-            return float(previous)
-        return min(float(previous), v)
+            return p
+        return min(p, v)
 
     def should_stop(self, best_trace: list[float] | np.ndarray) -> bool:
+        """Return True when ``best_trace`` has not improved by > ``tol`` over ``window`` steps.
+
+        Expects a non-increasing ``best_trace`` built with ``running_best``.
+        On any non-improving window where ``new >= old`` (including a raw
+        non-monotonic ``-inf`` followed by a finite value), ``old - new <= 0 <= tol``
+        and the rule returns ``True``.
+        """
         k = len(best_trace) - 1
         if k < self.window:
             return False

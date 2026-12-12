@@ -180,6 +180,8 @@ The paper ([arXiv:2608.01615](https://arxiv.org/abs/2608.01615), abstract dated 
 
 **Status (2026-10-02).** A check found no public package or API: public `extropic-ai` repos are `thrml`, `codon_opt`, `thrml-skill`, `torx`, and `sparse-transformers` (no `thermalizers` repo), and PyPI has no `thermalizers`, `extro-thermalizers`, or `thermalizer`. The trigger is not met. [arXiv:2608.01615](https://arxiv.org/abs/2608.01615) alone does not count.
 
+**Re-checked (2026-12-12).** Still not triggered: `extropic-ai` still lists the same 5 public repos (`thrml`, `codon_opt`, `thrml-skill`, `torx`, `sparse-transformers`), PyPI still has no `thermalizers` / `extro-thermalizers` package, and no public Z1 device SDK exists. Upstream versions on PyPI: `thrml` 0.1.4, `extro-torx` 0.0.3 (`requires-python >=3.10`).
+
 **Acceptance criteria.**
 
 - [ ] This phase adds no production code and no dependency.

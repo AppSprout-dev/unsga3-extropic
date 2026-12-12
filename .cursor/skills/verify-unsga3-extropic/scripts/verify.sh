@@ -180,7 +180,7 @@ drive_demos() {
   for d in codon_thrml potts_thrml domain_wall; do
     step "demo_${d}_smoke" py "demos/run_${d}.py" --smoke || rc=1
   done
-  # Side-effect proof: each demo appends exactly one row to the tracked log.
+  # Demos default to demos/_out/ and keep tracked runs.jsonl clean unless --append-log is passed.
   git -C "$REPO" diff --numstat -- benchmarks/records/runs.jsonl > "$EVID/demos_runs_jsonl.numstat"
   cp -r "$REPO/demos/_out" "$EVID/demos_out" 2>/dev/null || true
   return $rc
@@ -211,13 +211,18 @@ drive_oracle() {
   echo "bend=$bend" > "$EVID/oracle_bend.txt"
   git -C "$bend" rev-parse HEAD >> "$EVID/oracle_bend.txt"
   for p in zdt1 zdt2 dtlz2; do
-    step "oracle_${p}_s1" env UNSGA3_BEND_ROOT="$bend" "$VENV/bin/python" benchmarks/run_oracle_continuous.py --problems "$p" --seeds 1 --log "$EVID/oracle_runs.jsonl" --report "$EVID/oracle_${p}_s1.md" || rc=1
+    step "oracle_${p}_s1" env UNSGA3_BEND_ROOT="$bend" "$VENV/bin/python" benchmarks/run_oracle_continuous.py \
+      --problems "$p" --seeds 1 --front-dir "$EVID/oracle_fronts" --log "$EVID/oracle_runs.jsonl" --report "$EVID/oracle_${p}_s1.md" || rc=1
   done
-  # Compare only the igd= value and the CSV; the sidecar's front= line is an absolute path.
-  git -C "$REPO" diff -U0 -- benchmarks/records/oracle_fronts > "$EVID/oracle_diff.txt"
-  if grep -E '^[-+](igd=|[0-9])' "$EVID/oracle_diff.txt" >/dev/null; then
-    echo "oracle IGD or front DIFFERS from committed (see oracle_diff.txt)" | tee -a "$EVID/SUMMARY.txt"; rc=1
-  else echo "oracle seed-1 IGD and fronts identical to committed (front= path line ignored)" | tee -a "$EVID/SUMMARY.txt"; fi
+  # Verify each post-Hastings seed-1 igd= line matches benchmarks/ORACLE_RESULTS.md without overwriting historical pre-fix CSVs.
+  for p in zdt1 zdt2 dtlz2; do
+    local igd_line
+    igd_line="$(grep -m1 '^igd=' "$EVID/oracle_fronts/${p}_seed01.igd.txt" 2>/dev/null || true)"
+    if [[ -z "$igd_line" ]] || ! grep -Fq "| 1 | ${igd_line#igd=} |" "$REPO/benchmarks/ORACLE_RESULTS.md"; then
+      echo "oracle ${p} seed-1 IGD (${igd_line:-missing}) does not match post-Hastings table in ORACLE_RESULTS.md" | tee -a "$EVID/SUMMARY.txt"; rc=1
+    fi
+  done
+  [[ $rc -eq 0 ]] && echo "oracle seed-1 IGDs match post-Hastings ORACLE_RESULTS.md (historical pre-fix fronts preserved)" | tee -a "$EVID/SUMMARY.txt"
   return $rc
 }
 
