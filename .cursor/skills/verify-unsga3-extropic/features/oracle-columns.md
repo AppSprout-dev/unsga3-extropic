@@ -11,8 +11,8 @@ Two benchmark CLIs score continuous ZDT1 (n=30), ZDT2 (n=30), and DTLZ2 (M=3, k=
 
 ## How to get to it (user POV)
 
-- `python benchmarks/run_classical_unsga3.py [--problem zdt1|zdt2|dtlz2|all] [--seed N ...] [--report PATH]`
-- `UNSGA3_BEND_ROOT=/path/to/unsga3-bend python benchmarks/run_oracle_continuous.py [--problems a,b] [--seeds 1-15] [--log PATH] [--report PATH]`
+- `python benchmarks/run_classical_unsga3.py [--problem zdt1|zdt2|dtlz2|all] [--seed N ...] [--out-dir DIR] [--front-dir DIR] [--report PATH]`
+- `UNSGA3_BEND_ROOT=/path/to/unsga3-bend python benchmarks/run_oracle_continuous.py [--problems a,b] [--seeds 1-15] [--out-dir DIR] [--front-dir DIR] [--log PATH] [--report PATH]`
 
 ## Driving it with verify.sh
 
@@ -21,14 +21,14 @@ Preconditions:
 - Doctor shows `pymoo:` with a version. `bend:` either names the pinned private clone, says one will be cloned (network needed), or names an explicit `UNSGA3_BEND_ROOT`.
 
 - **Classical.** `$V drive classical`. Three `classical_*_s1` steps end `rc=0`; Seed-1 lines: `zdt1 seed 1: igd=0.05827076935009233 front_rows=52 evals=5200`, `zdt2 seed 1: igd=0.01703131322864674 front_rows=52 evals=13000`, `dtlz2 seed 1: igd=0.003679800984466357 front_rows=92 evals=13800`. `SUMMARY.txt` says `classical fronts byte-identical to committed`.
-- **Oracle.** `$V drive oracle`. Three `oracle_*_s1` steps end `rc=0`; Seed-1 lines: `scored zdt1 seed 1 igd=2.573954812980915 pf_rows=500`, `scored zdt2 seed 1 igd=2.800481960915036 pf_rows=500`, `scored dtlz2 seed 1 igd=0.22501888314606172 pf_rows=91`. `SUMMARY.txt` says `oracle seed-1 IGD and fronts identical to committed`.
+- **Oracle.** `$V drive oracle`. Three `oracle_*_s1` steps end `rc=0` into `$EVID/oracle_fronts/`; post-Hastings seed-1 lines: `scored zdt1 seed 1 igd=2.1161906786839424 pf_rows=500`, `scored zdt2 seed 1 igd=3.3122019968182106 pf_rows=500`, `scored dtlz2 seed 1 igd=0.2967574665609631 pf_rows=91`. `SUMMARY.txt` says `oracle seed-1 IGDs match post-Hastings ORACLE_RESULTS.md`.
 - **Reports.** `classical_*_s1.md` and `oracle_*_s1.md` exist in evidence and are marked partial; the tracked `ORACLE_RESULTS.md` / `ORACLE_UNSGA3_RESULTS.md` are untouched.
 
 ## Gotchas
 
 - Called directly without `UNSGA3_BEND_ROOT`, `run_oracle_continuous.py` falls back to `/workspace/unsga3-bend`, a shared box checkout on whatever branch another agent left it. Go through `$V drive oracle`, which always passes the pinned clone explicitly (`oracle_bend.txt` records which).
-- Without pymoo, Bend's script exits 0 and prints `skip: pymoo is not installed` to stderr; `run_oracle_continuous.py` then raises `igd_vs_pymoo.py did not print igd=`. Install pymoo in the venv (`$V launch` does).
-- Both CLIs always write front CSVs/sidecars into the tracked `benchmarks/records/` dirs; there is no flag to redirect them. The harness diffs then restores them.
-- Oracle `igd.txt` sidecars embed `front=<absolute path of the checkout that scored them>`, so any rerun in a different directory shows a one-line diff. Ignore that line; compare `igd=` and the CSV.
+- Without pymoo, `run_oracle_continuous.py` raises an explicit error instructing `pip install pymoo` (`$V launch` installs it automatically).
+- Both CLIs accept `--out-dir` / `--front-dir` / `--report` so ad-hoc runs do not need to modify tracked `benchmarks/records/` directories.
+- Committed `benchmarks/records/oracle_fronts/*_seed*.igd.txt` sidecars use repo-relative `front=benchmarks/records/oracle_fronts/...` paths, and `score_csv` normalizes `front=` to repo-relative paths for files under the repo root.
 - Pass `--log` to an evidence path for the oracle journey; with the default tracked log, already-logged seeds are resumed and nothing is re-measured.
 - Full 15-seed runs take minutes and rewrite the tracked results tables; that is a benchmark refresh, not a verification.

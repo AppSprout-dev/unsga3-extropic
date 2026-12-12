@@ -122,9 +122,30 @@ def require_yardstick_pf(problem: OracleName, parsed: dict[str, str]) -> None:
         )
 
 
+def _normalize_igd_stdout(stdout: str, csv_path: Path) -> str:
+    """Replace an absolute ``front=`` path under ROOT with a repo-relative path."""
+    try:
+        rel = csv_path.resolve().relative_to(ROOT.resolve()).as_posix()
+    except ValueError:
+        return stdout
+    lines = [
+        f"front={rel}" if line.startswith("front=") else line
+        for line in stdout.splitlines()
+    ]
+    return "\n".join(lines) + ("\n" if stdout.endswith("\n") else "")
+
+
 def score_csv(script: Path, csv_path: Path, problem: OracleName) -> tuple[dict[str, str], str]:
     command = igd_command(sys.executable, str(script), str(csv_path), problem)
     completed = subprocess.run(command, capture_output=True, text=True, check=False)
+    combined = f"{completed.stdout}\n{completed.stderr}"
+    if "skip: pymoo" in combined or "No module named 'pymoo'" in combined:
+        raise RuntimeError(
+            "pymoo is required to score continuous oracle fronts via "
+            "unsga3-bend/ab/igd_vs_pymoo.py (install with: pip install pymoo).\n"
+            f"command: {' '.join(command)}\n"
+            f"stderr:\n{completed.stderr.strip()}"
+        )
     parsed = parse_igd_stdout(completed.stdout)
     if "igd" not in parsed:
         raise RuntimeError(
@@ -135,9 +156,10 @@ def score_csv(script: Path, csv_path: Path, problem: OracleName) -> tuple[dict[s
             f"stderr:\n{completed.stderr}"
         )
     require_yardstick_pf(problem, parsed)
+    normalized = _normalize_igd_stdout(completed.stdout, csv_path)
     stdout_path = csv_path.with_suffix(".igd.txt")
-    stdout_path.write_text(completed.stdout, encoding="utf-8")
-    return parsed, completed.stdout
+    stdout_path.write_text(normalized, encoding="utf-8")
+    return parsed, normalized
 
 
 def _row_matches(record: dict, problem: str, seed: int, n_weights: int, n_samples: int) -> bool:
@@ -228,10 +250,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--problems", default="zdt1,zdt2,dtlz2")
     parser.add_argument("--seeds", default="1-15")
-    parser.add_argument("--log", type=Path, default=DEFAULT_LOG)
-    parser.add_argument("--report", type=Path, default=DEFAULT_REPORT)
-    parser.add_argument("--front-dir", type=Path, default=FRONT_DIR)
+    parser.add_argument("--out-dir", "--out", type=Path, default=None, help="Redirect fronts, log, and report into this directory.")
+    parser.add_argument("--log", type=Path, default=None)
+    parser.add_argument("--report", type=Path, default=None)
+    parser.add_argument("--front-dir", type=Path, default=None)
     args = parser.parse_args()
+    args.log = args.log or (args.out_dir / "runs.jsonl" if args.out_dir else DEFAULT_LOG)
+    args.report = args.report or (args.out_dir / "ORACLE_RESULTS.md" if args.out_dir else DEFAULT_REPORT)
+    args.front_dir = args.front_dir or (args.out_dir / "oracle_fronts" if args.out_dir else FRONT_DIR)
     names = tuple(part.strip() for part in args.problems.split(",") if part.strip())
     for name in names:
         if name not in oracle_specs():
@@ -333,6 +359,7 @@ def main() -> int:
         git_sha=current_git_sha(),
         partial=not full,
     )
+    args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(report, encoding="utf-8")
     print(f"wrote {args.report}", flush=True)
     return 0

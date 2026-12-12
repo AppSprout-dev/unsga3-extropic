@@ -80,7 +80,7 @@ def write_front(path: Path, front: np.ndarray) -> None:
     path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
 
 
-def run_one(problem: OracleName, seed: int) -> dict:
+def run_one(problem: OracleName, seed: int, *, front_dir: Path = FRONT_DIR) -> dict:
     spec = oracle_specs()[problem]
     result = run_unsga3(
         objective_for(problem),
@@ -100,7 +100,7 @@ def run_one(problem: OracleName, seed: int) -> dict:
     igd, pf_rows, pf_source = score_front(
         problem, result.front, partitions=spec.partitions
     )
-    front_path = FRONT_DIR / f"{problem}_seed{seed:02d}.csv"
+    front_path = front_dir / f"{problem}_seed{seed:02d}.csv"
     write_front(front_path, result.front)
     text = igd_text(igd)
     sidecar = front_path.with_suffix(".igd.txt")
@@ -139,15 +139,19 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--problem", choices=("zdt1", "zdt2", "dtlz2", "all"), default="all")
     parser.add_argument("--seed", type=int, action="append", dest="seeds")
-    parser.add_argument("--report", type=Path, default=DEFAULT_REPORT)
+    parser.add_argument("--out-dir", "--out", type=Path, default=None, help="Redirect fronts and report into this directory.")
+    parser.add_argument("--front-dir", type=Path, default=None)
+    parser.add_argument("--report", type=Path, default=None)
     args = parser.parse_args()
+    front_dir = args.front_dir or (args.out_dir / "classical_unsga3" if args.out_dir else FRONT_DIR)
+    report_path = args.report or (args.out_dir / "ORACLE_UNSGA3_RESULTS.md" if args.out_dir else DEFAULT_REPORT)
     problems: tuple[OracleName, ...]
     if args.problem == "all":
         problems = ("zdt1", "zdt2", "dtlz2")
     else:
         problems = (args.problem,)
     seeds = tuple(args.seeds) if args.seeds else ORACLE_SEEDS
-    rows = [run_one(problem, seed) for problem in problems for seed in seeds]
+    rows = [run_one(problem, seed, front_dir=front_dir) for problem in problems for seed in seeds]
     exactew = read_exactew_table(EXACTEW_REPORT)
     partial = set(problems) != {"zdt1", "zdt2", "dtlz2"} or set(seeds) != set(ORACLE_SEEDS)
     text = render_classical_results(
@@ -157,8 +161,9 @@ def main() -> int:
         git_sha=current_git_sha(),
         partial=partial,
     )
-    args.report.write_text(text, encoding="utf-8")
-    print(f"wrote {args.report}", flush=True)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(text, encoding="utf-8")
+    print(f"wrote {report_path}", flush=True)
     return 0
 
 
