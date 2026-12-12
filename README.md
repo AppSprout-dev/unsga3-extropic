@@ -51,6 +51,8 @@ src/unsga3_extropic/
   schedules.py          # smoke, default, and deep anneal budgets
   weights.py            # simplex / Das–Dennis directions
   loop.py               # WeightSweepLoop
+  adaptive_loop.py      # opt-in two-stage infill spike (dominated on HV; default off)
+  tempering.py          # opt-in THRML Ising replica exchange (dominated on HV; default off)
   backends/
     thrml_ising.py      # THRML IsingEBM k-color block Gibbs + anneal
     thrml_potts.py      # THRML CategoricalEBMFactor block Gibbs + weight rescale
@@ -69,7 +71,7 @@ src/unsga3_extropic/
     pm.py               # polynomial mutation
     unsga3.py           # generational survival and mating
     igd.py              # yardstick IGD and analytic reference fronts
-benchmarks/             # run-record schema, smoke append CLI, deep runner, oracle columns
+benchmarks/             # run-record schema, smoke append CLI, deep runner, oracle & spike columns
 demos/run_codon_thrml.py
 demos/run_potts_thrml.py
 demos/run_domain_wall.py
@@ -88,6 +90,7 @@ tests/
 | `WeightSweepLoop`, archive, weights | implemented |
 | Optional ND ranking kernel (`jit` / `cuda`) | opt-in via `nondominated_mask(..., backend=...)` or `UNSGA3_ND_BACKEND`. Default `loop` path unchanged. See [docs/nd_kernel.md](docs/nd_kernel.md) |
 | EBR spike: lowest-energy selection, energy-plateau stop | opt-in (`unsga3_extropic.ebr`, `ExactEwMetropolisBackend(plateau=...)`). Default path unchanged. See [docs/ebr_note.md](docs/ebr_note.md) |
+| THRML-native spikes: `AdaptiveWeightSweepLoop`, `ParallelTemperingIsingBackend` | opt-in (`unsga3_extropic.adaptive_loop`, `unsga3_extropic.tempering`); both archived as `dominated:hv` on equal-`eval_budget` 5-seed A/B ([benchmarks/THRML_SPIKES_RESULTS.md](benchmarks/THRML_SPIKES_RESULTS.md)). Default `WeightSweepLoop` and sequential `ThrmlIsingBackend` unchanged |
 | `ThrmlIsingBackend` | implemented (THRML 0.1.4 API, default checkerboard or explicit `k`-color blocks) |
 | `ThrmlPottsBackend` + `PottsChainProblem` | implemented (THRML 0.1.4 categorical API) |
 | `GridIsingProblem` + `GridPottsProblem` | implemented (sparse 2-D lattice `max_degree <= 16`, 2-color & 4-color diagonal grids + `demos/run_grid_thrml.py`) |
