@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Verification harness for unsga3-extropic. See ../SKILL.md.
 #
-#   verify.sh launch            # venv + pip install -e ".[dev,cpu,torx]" + pymoo
+#   verify.sh launch            # venv + pip install -e ".[dev,cpu,torx,kernels]" + pymoo
 #   verify.sh doctor            # read-only: is this checkout worth driving?
-#   verify.sh drive <journey>   # ci | demos | torx | classical | oracle | records | deep-codon
+#   verify.sh drive <journey>   # ci | demos | torx | classical | oracle | records | deep-codon | spikes
 #   verify.sh cleanup           # restore tracked records the drives touched; keep evidence
 #
 # Env:
@@ -26,7 +26,7 @@ export JAX_PLATFORMS=cpu
 
 # Tracked files the CLIs write by default. Drives redirect what they can;
 # these are the ones they cannot (see features/*.md Gotchas).
-TOUCHED=(benchmarks/records/runs.jsonl benchmarks/records/oracle_fronts benchmarks/records/classical_unsga3)
+TOUCHED=(benchmarks/records/runs.jsonl benchmarks/records/oracle_fronts benchmarks/records/classical_unsga3 benchmarks/records/thrml_spikes.json benchmarks/THRML_SPIKES_RESULTS.md)
 
 # unsga3-bend commit whose ab/igd_vs_pymoo.py reproduced the committed oracle IGDs.
 BEND_URL="https://github.com/AppSprout-dev/unsga3-bend.git"
@@ -117,7 +117,7 @@ cmd_launch() {
     "$pybin" -m venv "$VENV" || die "venv creation failed"
   fi
   py -m pip install -q --upgrade pip || die "pip upgrade failed"
-  (cd "$REPO" && py -m pip install -q -e ".[dev,cpu,torx]") || die "install failed"
+  (cd "$REPO" && py -m pip install -q -e ".[dev,cpu,torx,kernels]") || die "install failed"
   # pymoo is only needed by unsga3-bend's ab/igd_vs_pymoo.py (oracle journey).
   py -m pip install -q pymoo || echo "verify: pymoo install failed; oracle journey will fail" >&2
   echo "READY venv=$VENV"
@@ -139,7 +139,7 @@ if repo.resolve() not in src.parents:
     print("FAIL: unsga3_extropic is imported from another checkout"); sys.exit(1)
 for mod in ("thrml", "jax", "numpy", "pytest"):
     m = importlib.import_module(mod); print(f"{mod+':':9} {getattr(m, '__version__', '?')}")
-for mod, why in (("torx", "torx journey"), ("pymoo", "oracle journey")):
+for mod, why in (("torx", "torx journey"), ("pymoo", "oracle journey"), ("numba", "CI kernels pytest")):
     try:
         m = importlib.import_module(mod); print(f"{mod+':':9} {getattr(m, '__version__', 'ok')}")
     except Exception as exc:
@@ -166,10 +166,12 @@ PY
 }
 
 drive_ci() {
-  # Mirrors .github/workflows/ci.yml jobs `test` and `torx`, step for step.
+  # Mirrors .github/workflows/ci.yml jobs `test` and `torx` for this venv.
+  # Does not recreate default-path (numba must be absent) or py310-numpy.
   local rc=0
   step ci_pytest_numpy  py -m pytest -q -m 'not thrml and not torx and not deep' || rc=1
   step ci_pytest_core   py -m pytest -q -m 'not torx and not deep'               || rc=1
+  step ci_pytest_kernels py -m pytest -v tests/test_nondominated_kernel.py       || rc=1
   drive_demos || rc=1
   drive_torx  || rc=1
   return $rc
@@ -177,19 +179,21 @@ drive_ci() {
 
 drive_demos() {
   local rc=0 d
-  for d in codon_thrml potts_thrml domain_wall; do
+  for d in codon_thrml potts_thrml domain_wall grid_thrml; do
     step "demo_${d}_smoke" py "demos/run_${d}.py" --smoke || rc=1
   done
   # Demos default to demos/_out/ and keep tracked runs.jsonl clean unless --append-log is passed.
   git -C "$REPO" diff --numstat -- benchmarks/records/runs.jsonl > "$EVID/demos_runs_jsonl.numstat"
+  rm -rf "$EVID/demos_out"
   cp -r "$REPO/demos/_out" "$EVID/demos_out" 2>/dev/null || true
   return $rc
 }
 
 drive_torx() {
   local rc=0
-  step torx_pytest py -m pytest -q -m torx || rc=1
-  step torx_demo   py demos/run_torx_pswap.py || rc=1
+  step torx_pytest   py -m pytest -q -m torx || rc=1
+  step torx_demo     py demos/run_torx_pswap.py || rc=1
+  step torx_dfg_demo py demos/run_torx_dfg.py || rc=1
   return $rc
 }
 
@@ -247,12 +251,52 @@ drive_deep_codon() {
     --out "$EVID/deep/runs.jsonl" --summary "$EVID/deep/DEEP_RESULTS.md"
 }
 
+drive_spikes() {
+  # Rewrites tracked JSON/markdown. Copy into evidence, then compare search metrics.
+  local rc=0
+  step thrml_spikes py benchmarks/run_thrml_spikes.py || rc=1
+  mkdir -p "$EVID/spikes"
+  cp "$REPO/benchmarks/records/thrml_spikes.json" "$EVID/spikes/thrml_spikes.json" 2>/dev/null || true
+  cp "$REPO/benchmarks/THRML_SPIKES_RESULTS.md" "$EVID/spikes/THRML_SPIKES_RESULTS.md" 2>/dev/null || true
+  step spikes_compare py -c '
+import json, subprocess, sys
+from pathlib import Path
+live = json.loads(Path(sys.argv[1]).read_text())
+committed = json.loads(subprocess.check_output(["git", "show", "HEAD:benchmarks/records/thrml_spikes.json"]))
+keys = ("problem", "variant", "seed", "eval_budget", "nd_count", "hypervolume_2d", "generational_distance", "coverage", "swap_accept_rate")
+diffs = []
+for spike in ("spike1_adaptive", "spike2_tempering"):
+    live_rows = live[spike]["rows"]
+    committed_rows = committed[spike]["rows"]
+    if live[spike]["expected_eval_budget"] != committed[spike]["expected_eval_budget"]:
+        diffs.append("%s eval_budget %s -> %s" % (spike, committed[spike]["expected_eval_budget"], live[spike]["expected_eval_budget"]))
+    if len(live_rows) != len(committed_rows):
+        diffs.append("%s row count %s -> %s" % (spike, len(committed_rows), len(live_rows)))
+        continue
+    for a, b in zip(live_rows, committed_rows):
+        for key in keys:
+            av, bv = a.get(key), b.get(key)
+            if isinstance(av, float) and isinstance(bv, float):
+                if abs(av - bv) >= 1e-12:
+                    diffs.append("%s %s %s seed %s %s: %s -> %s" % (spike, a["problem"], a["variant"], a["seed"], key, bv, av))
+            elif av != bv:
+                diffs.append("%s %s %s seed %s %s: %s -> %s" % (spike, a["problem"], a["variant"], a["seed"], key, bv, av))
+if diffs:
+    print("spikes search metrics DIFFER from committed:")
+    print("\n".join(diffs))
+    sys.exit(1)
+print("spikes search metrics match committed thrml_spikes.json")
+' "$EVID/spikes/thrml_spikes.json" || rc=1
+  return $rc
+}
+
 cmd_drive() {
   need_venv; guard_clean
-  local j="${1:-}"; [[ -n "$j" ]] || die "usage: $0 drive <ci|demos|torx|classical|oracle|records|deep-codon>"
+  local j="${1:-}"; [[ -n "$j" ]] || die "usage: $0 drive <ci|demos|torx|classical|oracle|records|deep-codon|spikes>"
   case "$j" in
     ci) drive_ci ;; demos) drive_demos ;; torx) drive_torx ;; classical) drive_classical ;;
     oracle) drive_oracle ;; records) drive_records ;; deep-codon) drive_deep_codon ;;
+    spikes) drive_spikes ;;
     *) die "unknown journey $j" ;;
   esac
   local rc=$?

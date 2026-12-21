@@ -25,7 +25,7 @@ bad()  { echo "FAIL $*"; fails=$((fails+1)); }
 LOG="$TMP/out.log"
 
 # (2) records edited between drives: next drive and cleanup refuse, edit survives.
-"$V" drive demos > "$LOG" 2>&1 && ok "demos drive (writes tracked runs.jsonl)" || { cat "$LOG"; bad "demos drive"; }
+"$V" drive demos > "$LOG" 2>&1 && ok "demos drive (outputs stay in demos/_out/)" || { cat "$LOG"; bad "demos drive"; }
 "$V" drive records > "$LOG" 2>&1 && ok "second drive accepted after the harness's own record writes" || { cat "$LOG"; bad "second drive after own writes"; }
 echo '{"hand": "edit"}' >> "$REPO/benchmarks/records/runs.jsonl"
 if "$V" drive records > "$LOG" 2>&1; then bad "drive after hand edit should refuse"
