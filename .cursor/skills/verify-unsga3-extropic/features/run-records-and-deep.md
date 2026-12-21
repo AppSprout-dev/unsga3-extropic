@@ -23,7 +23,7 @@ Preconditions:
 - Baseline preconditions from the README hold.
 
 - **Records.** `$V drive records`. Steps `records_stub`, `records_smoke`, `records_validate` end `rc=0`; `records_validate.log` says `validated 2 rows`; `records/artifacts/` holds `stub-*.npz` and `potts_chain-*.npz`; `records_smoke.log` shows `nd_count: 3`.
-- **Deep codon.** `$V drive deep-codon` (~3 min). Step `deep_codon_exact_ew` ends `rc=0`; `deep/DEEP_RESULTS.md` lists thrml_ising seeds 7/11/19 with `eval_budget 1584`, `nd 3`, `hv 18.65`, `gd 0`, `coverage 1.0`, and exact_ew seed 11 with `hv 21.89`, `coverage 0.6667` (matching the committed `benchmarks/DEEP_RESULTS.md`).
+- **Deep codon.** `$V drive deep-codon` (~3 min). Step `deep_codon_exact_ew` ends `rc=0`; `deep/DEEP_RESULTS.md` lists thrml_ising seeds 7/11/19 with `eval_budget 1584`, `nd 3`, `hv 18.65`, `gd 0`, `coverage 1.0`, and exact_ew seed 11 with `hv 18.45`, `coverage 0.6667` (matching the committed `benchmarks/DEEP_RESULTS.md`).
 - **Resume.** Rerun `$V drive deep-codon` in the same session; the log reports the rows as already present and finishes in seconds.
 
 ## Gotchas

@@ -28,7 +28,8 @@ Preconditions:
 
 - Called directly without `UNSGA3_BEND_ROOT`, `run_oracle_continuous.py` falls back to `/workspace/unsga3-bend`, a shared box checkout on whatever branch another agent left it. Go through `$V drive oracle`, which always passes the pinned clone explicitly (`oracle_bend.txt` records which).
 - Without pymoo, `run_oracle_continuous.py` raises an explicit error instructing `pip install pymoo` (`$V launch` installs it automatically).
-- Both CLIs accept `--out-dir` / `--front-dir` / `--report` so ad-hoc runs do not need to modify tracked `benchmarks/records/` directories.
+- Both CLIs accept `--out-dir` / `--front-dir` / `--report` so ad-hoc runs do not need to modify tracked `benchmarks/records/` directories. `$V drive classical` still writes the tracked seed-1 fronts so the byte compare can run; cleanup restores them.
 - Committed `benchmarks/records/oracle_fronts/*_seed*.igd.txt` sidecars use repo-relative `front=benchmarks/records/oracle_fronts/...` paths, and `score_csv` normalizes `front=` to repo-relative paths for files under the repo root.
 - Pass `--log` to an evidence path for the oracle journey; with the default tracked log, already-logged seeds are resumed and nothing is re-measured.
 - Full 15-seed runs take minutes and rewrite the tracked results tables; that is a benchmark refresh, not a verification.
+- At `84b0538`, a live `$V drive classical` on NumPy 2.5.5 wrote different seed-1 fronts than the committed CSVs (`zdt1 igd=0.1112119251277958`, `zdt2 igd=0.06536346618829683`, `dtlz2 igd=0.006183844869567291`). `e76437e` changed duplicate repair and niching order in `classical/unsga3.py` and did not refresh `benchmarks/records/classical_unsga3/` or `ORACLE_UNSGA3_RESULTS.md`. Treat a byte mismatch as a product finding; do not rewrite the committed expected lines in this recipe to hide it.
