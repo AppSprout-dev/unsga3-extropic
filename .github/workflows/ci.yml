@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -17,18 +21,29 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev,cpu,kernels]"
+      - name: Clear stale test reports
+        uses: AppSprout-dev/ci-workflows/actions/work-count@d336379df96dd6d817fef51782bdc89a2b627a47 # v0.3.0
+        with:
+          job: test
+          mode: clean
+          junit-path: ${{ runner.temp }}/junit-test.xml
+          caller-path: ${{ runner.temp }}/caller-work-count.json
+          output-path: ${{ runner.temp }}/work-count-test.json
       - name: NumPy tests (no THRML, Torx, or deep markers)
         run: python -m pytest -q -m 'not thrml and not torx and not deep'
         env:
           JAX_PLATFORMS: cpu
+          PYTEST_ADDOPTS: --junitxml=${{ runner.temp }}/junit-test-numpy.xml
       - name: Nondominated kernel tests (verbose, including jit)
         run: python -m pytest -v tests/test_nondominated_kernel.py
         env:
           JAX_PLATFORMS: cpu
+          PYTEST_ADDOPTS: --junitxml=${{ runner.temp }}/junit-test-kernel.xml
       - name: Unit tests (core; torx extra and deep benchmarks are separate jobs)
         run: python -m pytest -q -m 'not torx and not deep'
         env:
           JAX_PLATFORMS: cpu
+          PYTEST_ADDOPTS: --junitxml=${{ runner.temp }}/junit-test-unit.xml
       - name: Codon demo smoke
         run: python demos/run_codon_thrml.py --smoke
         env:
@@ -45,6 +60,39 @@ jobs:
         run: python demos/run_grid_thrml.py --smoke
         env:
           JAX_PLATFORMS: cpu
+      - name: Write caller work count from pytest JUnit XML
+        if: always()
+        run: python .ci/write-caller-work-count.py "${{ runner.temp }}/caller-work-count.json" "${{ runner.temp }}/junit-test-numpy.xml" "${{ runner.temp }}/junit-test-kernel.xml" "${{ runner.temp }}/junit-test-unit.xml"
+      - name: Count work
+        if: always()
+        uses: AppSprout-dev/ci-workflows/actions/work-count@d336379df96dd6d817fef51782bdc89a2b627a47 # v0.3.0
+        with:
+          job: test
+          caller-path: ${{ runner.temp }}/caller-work-count.json
+          output-path: ${{ runner.temp }}/work-count-test.json
+      - name: Upload JUnit XML
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-test
+          path: |
+            ${{ runner.temp }}/junit-test-numpy.xml
+            ${{ runner.temp }}/junit-test-kernel.xml
+            ${{ runner.temp }}/junit-test-unit.xml
+          if-no-files-found: warn
+      - name: Upload work count
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: work-count-test
+          path: ${{ runner.temp }}/work-count-test.json
+          if-no-files-found: warn
+      - name: Job summary
+        if: always()
+        uses: AppSprout-dev/ci-workflows/actions/job-summary@d336379df96dd6d817fef51782bdc89a2b627a47 # v0.3.0
+        with:
+          title: test
+          status: ${{ job.status }}
 
   default-path:
     runs-on: ubuntu-latest
@@ -57,6 +105,14 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev,cpu]"
+      - name: Clear stale test reports
+        uses: AppSprout-dev/ci-workflows/actions/work-count@d336379df96dd6d817fef51782bdc89a2b627a47 # v0.3.0
+        with:
+          job: default-path
+          mode: clean
+          junit-path: ${{ runner.temp }}/junit-default-path.xml
+          caller-path: ${{ runner.temp }}/caller-work-count.json
+          output-path: ${{ runner.temp }}/work-count-default-path.json
       - name: Assert numba is not installed and default path imports nothing
         run: |
           python - <<'PY'
@@ -84,6 +140,37 @@ jobs:
         run: python -m pytest -q tests/test_archive_weights.py tests/test_niching.py tests/test_default_nd_imports.py
         env:
           JAX_PLATFORMS: cpu
+          PYTEST_ADDOPTS: --junitxml=${{ runner.temp }}/junit-default-path.xml
+      - name: Write caller work count from pytest JUnit XML
+        if: always()
+        run: python .ci/write-caller-work-count.py "${{ runner.temp }}/caller-work-count.json" "${{ runner.temp }}/junit-default-path.xml"
+      - name: Count work
+        if: always()
+        uses: AppSprout-dev/ci-workflows/actions/work-count@d336379df96dd6d817fef51782bdc89a2b627a47 # v0.3.0
+        with:
+          job: default-path
+          caller-path: ${{ runner.temp }}/caller-work-count.json
+          output-path: ${{ runner.temp }}/work-count-default-path.json
+      - name: Upload JUnit XML
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-default-path
+          path: ${{ runner.temp }}/junit-default-path.xml
+          if-no-files-found: warn
+      - name: Upload work count
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: work-count-default-path
+          path: ${{ runner.temp }}/work-count-default-path.json
+          if-no-files-found: warn
+      - name: Job summary
+        if: always()
+        uses: AppSprout-dev/ci-workflows/actions/job-summary@d336379df96dd6d817fef51782bdc89a2b627a47 # v0.3.0
+        with:
+          title: default-path
+          status: ${{ job.status }}
 
   torx:
     runs-on: ubuntu-latest
@@ -96,6 +183,14 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev,cpu,torx]"
+      - name: Clear stale test reports
+        uses: AppSprout-dev/ci-workflows/actions/work-count@d336379df96dd6d817fef51782bdc89a2b627a47 # v0.3.0
+        with:
+          job: torx
+          mode: clean
+          junit-path: ${{ runner.temp }}/junit-torx.xml
+          caller-path: ${{ runner.temp }}/caller-work-count.json
+          output-path: ${{ runner.temp }}/work-count-torx.json
       - name: Torx smokes
         run: |
           python -m pytest -q -m torx
@@ -103,6 +198,37 @@ jobs:
           python demos/run_torx_dfg.py
         env:
           JAX_PLATFORMS: cpu
+          PYTEST_ADDOPTS: --junitxml=${{ runner.temp }}/junit-torx.xml
+      - name: Write caller work count from pytest JUnit XML
+        if: always()
+        run: python .ci/write-caller-work-count.py "${{ runner.temp }}/caller-work-count.json" "${{ runner.temp }}/junit-torx.xml"
+      - name: Count work
+        if: always()
+        uses: AppSprout-dev/ci-workflows/actions/work-count@d336379df96dd6d817fef51782bdc89a2b627a47 # v0.3.0
+        with:
+          job: torx
+          caller-path: ${{ runner.temp }}/caller-work-count.json
+          output-path: ${{ runner.temp }}/work-count-torx.json
+      - name: Upload JUnit XML
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-torx
+          path: ${{ runner.temp }}/junit-torx.xml
+          if-no-files-found: warn
+      - name: Upload work count
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: work-count-torx
+          path: ${{ runner.temp }}/work-count-torx.json
+          if-no-files-found: warn
+      - name: Job summary
+        if: always()
+        uses: AppSprout-dev/ci-workflows/actions/job-summary@d336379df96dd6d817fef51782bdc89a2b627a47 # v0.3.0
+        with:
+          title: torx
+          status: ${{ job.status }}
 
   py310-numpy:
     runs-on: ubuntu-latest
@@ -116,6 +242,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install "numpy>=1.24" "pytest>=8.0"
           pip install --no-deps -e .
+      - name: Clear stale test reports
+        uses: AppSprout-dev/ci-workflows/actions/work-count@d336379df96dd6d817fef51782bdc89a2b627a47 # v0.3.0
+        with:
+          job: py310-numpy
+          mode: clean
+          junit-path: ${{ runner.temp }}/junit-py310-numpy.xml
+          caller-path: ${{ runner.temp }}/caller-work-count.json
+          output-path: ${{ runner.temp }}/work-count-py310-numpy.json
       - name: Verify JAX-free Python 3.10 imports and NumPy tests
         run: |
           python - <<'PY'
@@ -129,3 +263,91 @@ jobs:
           print("py310 numpy-only import: ok", unsga3_extropic.__version__)
           PY
           python -m pytest -q -m 'not thrml and not torx and not deep'
+        env:
+          PYTEST_ADDOPTS: --junitxml=${{ runner.temp }}/junit-py310-numpy.xml
+      - name: Write caller work count from pytest JUnit XML
+        if: always()
+        run: python .ci/write-caller-work-count.py "${{ runner.temp }}/caller-work-count.json" "${{ runner.temp }}/junit-py310-numpy.xml"
+      - name: Count work
+        if: always()
+        uses: AppSprout-dev/ci-workflows/actions/work-count@d336379df96dd6d817fef51782bdc89a2b627a47 # v0.3.0
+        with:
+          job: py310-numpy
+          caller-path: ${{ runner.temp }}/caller-work-count.json
+          output-path: ${{ runner.temp }}/work-count-py310-numpy.json
+      - name: Upload JUnit XML
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-py310-numpy
+          path: ${{ runner.temp }}/junit-py310-numpy.xml
+          if-no-files-found: warn
+      - name: Upload work count
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: work-count-py310-numpy
+          path: ${{ runner.temp }}/work-count-py310-numpy.json
+          if-no-files-found: warn
+      - name: Job summary
+        if: always()
+        uses: AppSprout-dev/ci-workflows/actions/job-summary@d336379df96dd6d817fef51782bdc89a2b627a47 # v0.3.0
+        with:
+          title: py310-numpy
+          status: ${{ job.status }}
+
+  ci-gate:
+    if: always()
+    needs: [test, default-path, torx, py310-numpy]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download work-count artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: work-count-*
+          path: work-count-artifacts
+          merge-multiple: false
+      - uses: AppSprout-dev/ci-workflows/actions/ci-gate@d336379df96dd6d817fef51782bdc89a2b627a47 # v0.3.0
+        with:
+          needs-json: ${{ toJSON(needs) }}
+          required-jobs: test,default-path,torx,py310-numpy
+          fail-closed: "true"
+          zero-work-guard: report
+          zero-work-jobs: test,default-path,torx,py310-numpy
+          work-count-dir: work-count-artifacts
+
+  ci-summary:
+    if: always()
+    needs: [test, default-path, torx, py310-numpy, ci-gate]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download JUnit artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: junit-*
+          path: junit-artifacts
+          merge-multiple: false
+      - name: Download work-count artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: work-count-*
+          path: work-count-artifacts
+          merge-multiple: false
+      - uses: AppSprout-dev/ci-workflows/actions/ci-summary@d336379df96dd6d817fef51782bdc89a2b627a47 # v0.3.0
+        with:
+          needs-json: ${{ toJSON(needs) }}
+          junit-dir: junit-artifacts
+          github-token: ${{ github.token }}
+          work-count-dir: work-count-artifacts
+          zero-work-guard: report
+          zero-work-jobs: test,default-path,torx,py310-numpy
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ci-summary
+          path: ci-summary.json
+          if-no-files-found: error
