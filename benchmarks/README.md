@@ -87,7 +87,7 @@ python benchmarks/run_nd_kernel.py --out /tmp/nd_kernel.md
 
 ## Shared bench kit (`bench-kit-v1.1`)
 
-Parity and timing against [AppSprout-dev/unsga3-bench-kit](https://github.com/AppSprout-dev/unsga3-bench-kit) tag `bench-kit-v1.1` (commit `677b15b9d50d5a083277a5178518d5e4d932a285`). The adapter lives in [`bench_kit/`](bench_kit/). It reads `nds/v1` fixtures, compares ordered fronts and ranks from `_fronts` / `_ranks` to the full C# goldens, checks raw `nondominated_mask` front 0 on each available backend, and does not use `Archive.nondominated`. Extropic is ordered-front. Exceptions are declared only by explicit case name in `DECLARED_EXCEPTION_CASES`. `.github/workflows/bench-kit.yml` pins the tag, checks `MANIFEST.sha256`, runs the 148 parity cases, and smokes `bench_m3_n100`.
+Parity and timing against [AppSprout-dev/unsga3-bench-kit](https://github.com/AppSprout-dev/unsga3-bench-kit) tag `bench-kit-v1.1` (commit `677b15b9d50d5a083277a5178518d5e4d932a285`). The adapter lives in [`bench_kit/`](bench_kit/). It reads `nds/v1` fixtures, compares ordered fronts and ranks from `_fronts` / `_ranks` to the full C# goldens, checks raw `nondominated_mask` front 0 on each available backend, and does not use `Archive.nondominated`. Extropic is ordered-front. Exceptions are declared only by explicit case name in `DECLARED_EXCEPTION_CASES`. For each declared constraint-violation case, a feasible-subset check keeps only feasible golden indices and compares those ordered fronts with `_fronts` on the feasible rows. `.github/workflows/bench-kit.yml` pins the tag, checks `MANIFEST.sha256`, runs the 148 parity cases, and smokes `bench_m3_n100`.
 
 ```bash
 git clone --branch bench-kit-v1.1 https://github.com/AppSprout-dev/unsga3-bench-kit.git .bench-kit

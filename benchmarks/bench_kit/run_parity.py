@@ -76,6 +76,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     for backend, count in summary["front0_matches"].items():
         print(f"front0_golden_matches: {backend}={count}/{summary['cases']}")
+    subset = summary["feasible_subset"]
+    skipped = ",".join(subset["skipped_no_feasible"]) or "-"
+    excluded = ",".join(subset["excluded_nan"]) or "-"
+    print(
+        "feasible_subset: "
+        f"checked={subset['checked']} matched={subset['matched']} "
+        f"skipped_no_feasible={skipped} excluded_nan={excluded}"
+    )
     for item in summary["exceptions"]:
         print(f"exception: {item['case']}: {item['reason']}")
     if args.json_out is not None:

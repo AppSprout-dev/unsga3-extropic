@@ -17,6 +17,7 @@ from benchmarks.bench_kit.adapter import (  # noqa: E402
     DECLARED_EXCEPTION_CASES,
     EXPECTED_CASE_COUNT,
     KIT_ENV,
+    REASON_CV,
     KitError,
     available_mask_backends,
     evaluate_kit,
@@ -101,3 +102,18 @@ def test_csharp_golden_parity_declares_exceptions_and_rejects_undeclared(kit_sum
     )
     assert kit_summary["ordered_front_matches"] == kit_summary["match"]
     assert kit_summary["rank_matches"] >= kit_summary["match"]
+
+
+def test_feasible_subset_parity_on_declared_constraint_cases(kit_summary):
+    subset = kit_summary["feasible_subset"]
+    cv_cases = {
+        stem for stem, reason in DECLARED_EXCEPTION_CASES.items() if reason == REASON_CV
+    }
+    skipped = set(subset["skipped_no_feasible"])
+    excluded = set(subset["excluded_nan"])
+    assert subset["matched"] == subset["checked"]
+    assert subset["checked"] + len(skipped) + len(excluded) == len(cv_cases)
+    assert skipped.isdisjoint(excluded)
+    assert skipped | excluded <= cv_cases
+    assert "nan_objectives" not in skipped
+    assert kit_summary["cases"] > 0

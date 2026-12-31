@@ -179,12 +179,21 @@ def build_results(
             fixture = stem if len(backends) == 1 else f"{stem}:{backend}"
             cells.append({"fixture": fixture, **timed})
     backend_label = backends[0] if len(backends) == 1 else ",".join(backends)
+    toolchain = toolchain_record(backend_label)
+    subset = parity["feasible_subset"]
+    skipped = ",".join(subset["skipped_no_feasible"]) or "none"
+    excluded = ",".join(subset["excluded_nan"]) or "none"
+    toolchain["notes"] = (
+        "feasible-subset parity on declared constraint-violation cases: "
+        f"checked={subset['checked']} matched={subset['matched']} "
+        f"skipped_no_feasible={skipped} excluded_nan={excluded}"
+    )
     return {
         "port": "unsga3-extropic",
         "port_sha": sha,
         "kit_tag": KIT_TAG,
         "machine": machine_record(),
-        "toolchain": toolchain_record(backend_label),
+        "toolchain": toolchain,
         "cells": cells,
         "parity": {
             "cases": parity["cases"],

@@ -344,6 +344,95 @@ def ranks_from_fronts(fronts: list[list[int]], n: int) -> np.ndarray:
     return ranks
 
 
+def feasible_indices(cv: np.ndarray) -> list[int]:
+    """Original indices of feasible rows: CV <= 0 and CV is not NaN."""
+    if cv.size == 0:
+        return []
+    return np.flatnonzero(np.isfinite(cv) & (cv <= 0.0)).tolist()
+
+
+def filter_fronts_to_indices(
+    fronts: list[list[int]], keep: list[int]
+) -> list[list[int]]:
+    keep_set = set(keep)
+    filtered: list[list[int]] = []
+    for front in fronts:
+        kept = [index for index in front if index in keep_set]
+        if kept:
+            filtered.append(kept)
+    return filtered
+
+
+def map_local_fronts(local_fronts: list[list[int]], original: list[int]) -> list[list[int]]:
+    return [[original[index] for index in front] for front in local_fronts]
+
+
+def feasible_row_has_nan_objective(objs: np.ndarray, feas: list[int]) -> bool:
+    if not feas or objs.size == 0:
+        return False
+    return bool(np.isnan(objs[np.asarray(feas, dtype=int)]).any())
+
+
+def check_feasible_subset(
+    stem: str,
+    objs: np.ndarray,
+    cv: np.ndarray,
+    golden: list[list[int]],
+    backends: list[str],
+) -> dict:
+    """Compare C# goldens restricted to feasible rows with Extropic on those rows.
+
+    Used only for cases declared as constraint-violation exceptions. A mismatch
+    is a real failure, not a new exception.
+    """
+    feas = feasible_indices(cv)
+    if stem == "nan_objectives" or feasible_row_has_nan_objective(objs, feas):
+        return {
+            "status": "excluded_nan",
+            "feasible_indices": feas,
+            "golden_fronts": None,
+            "extropic_fronts": None,
+        }
+    if not feas:
+        return {
+            "status": "skipped_no_feasible",
+            "feasible_indices": [],
+            "golden_fronts": None,
+            "extropic_fronts": None,
+        }
+    golden_feas = filter_fronts_to_indices(golden, feas)
+    local_fronts = _fronts(objs[np.asarray(feas, dtype=int)])
+    extropic_feas = map_local_fronts(local_fronts, feas)
+    if extropic_feas != golden_feas:
+        raise KitError(
+            f"{stem}: feasible-subset ordered fronts differ; "
+            f"Extropic={extropic_feas}; C# feasible={golden_feas}; "
+            f"feasible_indices={feas}"
+        )
+    golden_front0 = golden_feas[0] if golden_feas else []
+    golden_front0_set = set(golden_front0)
+    feas_objs = objs[np.asarray(feas, dtype=int)]
+    for backend in backends:
+        mask = np.asarray(nondominated_mask(feas_objs, backend=backend), dtype=bool)
+        if mask.shape != (len(feas),):
+            raise KitError(
+                f"{stem}: feasible-subset backend {backend} mask shape "
+                f"{mask.shape} != {(len(feas),)}"
+            )
+        mapped = [feas[i] for i in np.flatnonzero(mask).tolist()]
+        if set(mapped) != golden_front0_set:
+            raise KitError(
+                f"{stem}: feasible-subset front-0 backend {backend} "
+                f"{mapped} != C# feasible first front {golden_front0}"
+            )
+    return {
+        "status": "matched",
+        "feasible_indices": feas,
+        "golden_fronts": golden_feas,
+        "extropic_fronts": extropic_feas,
+    }
+
+
 def load_csharp_golden(kit_root: Path, stem: str) -> list[list[int]]:
     path = kit_root / "nds" / "v1" / "golden_csharp" / f"{stem}.json"
     if not path.is_file():
@@ -356,7 +445,7 @@ def load_csharp_golden(kit_root: Path, stem: str) -> list[list[int]]:
 
 def evaluate_case(kit_root: Path, case_path: Path, backends: list[str]) -> dict:
     stem = case_path.stem
-    n, m, objs, _cv = parse_fixture(case_path)
+    n, m, objs, cv = parse_fixture(case_path)
     fronts = _fronts(objs)
     ranks = _ranks(objs)
     rebuilt = ranks_from_fronts(fronts, n)
@@ -403,6 +492,9 @@ def evaluate_case(kit_root: Path, case_path: Path, backends: list[str]) -> dict:
                 + f"; Extropic fronts={fronts}; golden={golden}"
             )
     reason = DECLARED_EXCEPTION_CASES[stem] if declared else None
+    feasible_subset = None
+    if declared and reason == REASON_CV:
+        feasible_subset = check_feasible_subset(stem, objs, cv, golden, backends)
     return {
         "case": stem,
         "n": n,
@@ -417,6 +509,7 @@ def evaluate_case(kit_root: Path, case_path: Path, backends: list[str]) -> dict:
         "front0_mask": expected_mask.tolist(),
         "backends": backend_masks,
         "backend_front0_golden": backend_front0_golden,
+        "feasible_subset": feasible_subset,
     }
 
 
@@ -439,6 +532,10 @@ def evaluate_kit(kit_root: Path) -> dict:
     ordered_matches = 0
     rank_matches = 0
     front0_matches = {backend: 0 for backend in backends}
+    feasible_checked = 0
+    feasible_matched = 0
+    feasible_skipped: list[str] = []
+    feasible_excluded_nan: list[str] = []
     for item in results:
         if item["ordered_match"]:
             ordered_matches += 1
@@ -447,6 +544,20 @@ def evaluate_kit(kit_root: Path) -> dict:
         for backend, ok in item["backend_front0_golden"].items():
             if ok:
                 front0_matches[backend] += 1
+        subset = item.get("feasible_subset")
+        if subset is not None:
+            subset_status = subset["status"]
+            if subset_status == "matched":
+                feasible_checked += 1
+                feasible_matched += 1
+            elif subset_status == "skipped_no_feasible":
+                feasible_skipped.append(item["case"])
+            elif subset_status == "excluded_nan":
+                feasible_excluded_nan.append(item["case"])
+            else:
+                raise KitError(
+                    f"{item['case']}: unknown feasible-subset status {subset_status}"
+                )
         if item["status"] == "match":
             match += 1
         elif item["status"] == "mismatch":
@@ -478,5 +589,11 @@ def evaluate_kit(kit_root: Path) -> dict:
         "ordered_front_matches": ordered_matches,
         "rank_matches": rank_matches,
         "front0_matches": front0_matches,
+        "feasible_subset": {
+            "checked": feasible_checked,
+            "matched": feasible_matched,
+            "skipped_no_feasible": feasible_skipped,
+            "excluded_nan": feasible_excluded_nan,
+        },
         "results": results,
     }
