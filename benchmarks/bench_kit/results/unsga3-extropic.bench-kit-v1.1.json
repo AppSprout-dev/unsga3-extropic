@@ -1,0 +1,607 @@
+{
+  "port": "unsga3-extropic",
+  "port_sha": "863fcc92503198cdc0661877f7d3876b49bd7f56",
+  "kit_tag": "bench-kit-v1.1",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor; hostname=cursor; this run is not the reference machine DESKTOP-ELN7SGD",
+    "cores": 4,
+    "ram": "16387336 kB",
+    "os": "Ubuntu 24.04.5 LTS"
+  },
+  "toolchain": {
+    "python": "3.12.3",
+    "numpy": "2.5.5",
+    "backend": "loop",
+    "kit_commit": "677b15b9d50d5a083277a5178518d5e4d932a285",
+    "numba": "0.68.1",
+    "notes": "feasible-subset parity on declared constraint-violation cases: checked=134 matched=134 skipped_no_feasible=equal_cv,nan_cv excluded_nan=none"
+  },
+  "cells": [
+    {
+      "fixture": "bench_m3_n100",
+      "runs": 12,
+      "median_ns": 1297875,
+      "min_ns": 1286343,
+      "max_ns": 1392670,
+      "p25_ns": 1291340.75,
+      "p75_ns": 1308429,
+      "limiter": "cpu"
+    },
+    {
+      "fixture": "bench_m3_n1000",
+      "runs": 12,
+      "median_ns": 57075797,
+      "min_ns": 56955718,
+      "max_ns": 57945969,
+      "p25_ns": 57042631.25,
+      "p75_ns": 57137954.5,
+      "limiter": "cpu"
+    },
+    {
+      "fixture": "bench_m3_n5000",
+      "runs": 12,
+      "median_ns": 1239385054,
+      "min_ns": 1238562583,
+      "max_ns": 1243866764,
+      "p25_ns": 1239131559,
+      "p75_ns": 1239778883.25,
+      "limiter": "cpu"
+    }
+  ],
+  "parity": {
+    "cases": 148,
+    "match": 11,
+    "mismatch": 137,
+    "pending": 0,
+    "exceptions": [
+      {
+        "case": "constraint_prefers_feasible",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "equal_cv",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "nan_cv",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "nan_objectives",
+        "reason": "NaN handling differs from C#. C# `ComparePareto` orders a NaN coordinate strictly worse than any non-NaN value. Extropic uses IEEE comparisons (`<=` / `<` with the slack): a NaN comparison is false, so a NaN row does not dominate a finite row and a finite row does not dominate a NaN row. See `src/unsga3_extropic/kernels/nondominated.py`."
+      },
+      {
+        "case": "normalization_feasible_beats_infeasible",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n1000_s1",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n1000_s10",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n1000_s11",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n1000_s12",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n1000_s13",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n1000_s14",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n1000_s15",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n1000_s2",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n1000_s3",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n1000_s4",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n1000_s5",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n1000_s6",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n1000_s7",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n1000_s8",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n1000_s9",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n100_s1",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n100_s10",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n100_s11",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n100_s12",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n100_s13",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n100_s14",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n100_s15",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n100_s2",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n100_s3",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n100_s4",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n100_s5",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n100_s6",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n100_s7",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n100_s8",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n100_s9",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n10_s10",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n10_s11",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n10_s12",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n10_s14",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n10_s15",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n10_s2",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n10_s3",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n10_s4",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n10_s5",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n10_s6",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n10_s7",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n10_s8",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m2_n10_s9",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n1000_s1",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n1000_s10",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n1000_s11",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n1000_s12",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n1000_s13",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n1000_s14",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n1000_s15",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n1000_s2",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n1000_s3",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n1000_s4",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n1000_s5",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n1000_s6",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n1000_s7",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n1000_s8",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n1000_s9",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n100_s1",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n100_s10",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n100_s11",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n100_s12",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n100_s13",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n100_s14",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n100_s15",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n100_s2",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n100_s3",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n100_s4",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n100_s5",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n100_s6",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n100_s7",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n100_s8",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n100_s9",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n10_s1",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n10_s10",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n10_s11",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n10_s12",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n10_s13",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n10_s14",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n10_s15",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n10_s2",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n10_s3",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n10_s4",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n10_s5",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n10_s7",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n10_s8",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m3_n10_s9",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n1000_s1",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n1000_s10",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n1000_s11",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n1000_s12",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n1000_s13",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n1000_s14",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n1000_s15",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n1000_s2",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n1000_s3",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n1000_s4",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n1000_s5",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n1000_s6",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n1000_s7",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n1000_s8",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n1000_s9",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n100_s1",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n100_s10",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n100_s11",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n100_s12",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n100_s13",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n100_s14",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n100_s15",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n100_s2",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n100_s3",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n100_s4",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n100_s5",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n100_s6",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n100_s7",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n100_s8",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n100_s9",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n10_s1",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n10_s10",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n10_s11",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n10_s12",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n10_s13",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n10_s14",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n10_s15",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n10_s2",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n10_s3",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n10_s4",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n10_s5",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n10_s6",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n10_s7",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n10_s8",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "rand_m5_n10_s9",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      }
+    ]
+  }
+}

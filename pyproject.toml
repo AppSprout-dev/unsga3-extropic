@@ -39,4 +39,5 @@ markers = [
   "torx: requires the extro-torx extra",
   "deep: on-demand multi-seed benchmark (benchmarks/run_deep.py); excluded from default CI",
   "gpu: requires a CUDA device; skipped when none is present",
+  "bench_kit: requires UNSGA3_BENCH_KIT pointing at a bench-kit-v1.1 checkout",
 ]

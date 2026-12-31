@@ -85,6 +85,32 @@ python benchmarks/run_nd_kernel.py --out /tmp/nd_kernel.md
 
 `jit` needs the optional `kernels` extra (`pip install -e '.[kernels]'`). `cuda` is skipped when no GPU is present. CI does not run this command.
 
+## Shared bench kit (`bench-kit-v1.1`)
+
+Parity and timing against [AppSprout-dev/unsga3-bench-kit](https://github.com/AppSprout-dev/unsga3-bench-kit) tag `bench-kit-v1.1` (commit `677b15b9d50d5a083277a5178518d5e4d932a285`). The adapter lives in [`bench_kit/`](bench_kit/). It reads `nds/v1` fixtures, compares ordered fronts and ranks from `_fronts` / `_ranks` to the full C# goldens, checks raw `nondominated_mask` front 0 on each available backend, and does not use `Archive.nondominated`. Extropic is ordered-front. Exceptions are declared only by explicit case name in `DECLARED_EXCEPTION_CASES`. For each declared constraint-violation case, a feasible-subset check keeps only feasible golden indices and compares those ordered fronts with `_fronts` on the feasible rows. `.github/workflows/bench-kit.yml` pins the tag, checks `MANIFEST.sha256`, runs the 148 parity cases, and smokes `bench_m3_n100`.
+
+```bash
+git clone --branch bench-kit-v1.1 https://github.com/AppSprout-dev/unsga3-bench-kit.git .bench-kit
+export UNSGA3_BENCH_KIT=$PWD/.bench-kit
+python benchmarks/bench_kit/run_parity.py --kit "$UNSGA3_BENCH_KIT"
+python benchmarks/bench_kit/run_results.py --kit "$UNSGA3_BENCH_KIT" --backend loop --out /tmp/unsga3-extropic-bench-kit-v1.1.json
+```
+
+The committed results file [`bench_kit/results/unsga3-extropic.bench-kit-v1.1.json`](bench_kit/results/unsga3-extropic.bench-kit-v1.1.json) was measured on this Cloud Agent VM (`hostname=cursor`). That machine is not the reference machine `DESKTOP-ELN7SGD`. Speed tables may compare only results from the same machine and the same kit tag.
+
+Jason, to record the reference numbers on `DESKTOP-ELN7SGD`:
+
+```bash
+git clone https://github.com/AppSprout-dev/unsga3-extropic.git
+cd unsga3-extropic
+git checkout <port-sha>
+python -m pip install -e ".[dev,cpu,kernels]"
+git clone --branch bench-kit-v1.1 https://github.com/AppSprout-dev/unsga3-bench-kit.git .bench-kit
+python benchmarks/bench_kit/run_results.py --kit .bench-kit --backend loop --out benchmarks/bench_kit/results/unsga3-extropic.bench-kit-v1.1.DESKTOP-ELN7SGD.json
+```
+
+Use the same `--backend` names PROTOCOL.md lists (`loop`, `tiled`, `jit`, `jit_parallel`, `cuda`). `cuda` needs a GPU.
+
 ## EBR spike (selection and plateau stop)
 
 `benchmarks/run_ebr_spike.py` runs the deep codon and Potts tasks (seeds 7, 11, 19) with the default ExactEw chain, with opt-in lowest-energy selection, with the opt-in energy-plateau stop, and with the shipped THRML backend. It writes `records/ebr_spike.json` (or `--out`) and does not touch `runs.jsonl`. `benchmarks/ebr_spike_report.py` renders the tables in [EBR_SPIKE_RESULTS.md](EBR_SPIKE_RESULTS.md). The note is [docs/ebr_note.md](../docs/ebr_note.md). CI does not run this command (about 9 minutes on CPU, mostly THRML; `--skip-thrml` takes seconds).

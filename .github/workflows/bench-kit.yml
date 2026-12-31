@@ -1,0 +1,68 @@
+name: bench-kit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  bench-kit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: AppSprout-dev/unsga3-bench-kit
+          ref: bench-kit-v1.1
+          path: bench-kit
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Pin bench-kit-v1.1 commit and verify MANIFEST.sha256
+        working-directory: bench-kit
+        run: |
+          set -euo pipefail
+          expected=677b15b9d50d5a083277a5178518d5e4d932a285
+          expected_tag=0c254c9b2277511f79f639b8d47d5f7cbf3ada2b
+          head=$(git rev-parse HEAD)
+          tag_object=$(git rev-parse bench-kit-v1.1)
+          peeled=$(git rev-parse 'bench-kit-v1.1^{commit}')
+          echo "HEAD=$head"
+          echo "bench-kit-v1.1=$tag_object"
+          echo "bench-kit-v1.1^{commit}=$peeled"
+          if [ "$head" != "$expected" ]; then
+            echo "kit HEAD $head != $expected" >&2
+            exit 1
+          fi
+          if [ "$tag_object" != "$expected_tag" ]; then
+            echo "annotated tag object $tag_object != $expected_tag" >&2
+            exit 1
+          fi
+          if [ "$peeled" != "$expected" ]; then
+            echo "dereferenced tag $peeled != $expected" >&2
+            exit 1
+          fi
+          echo "2fbc766514669a5d833c009947c3ee35c91bbd4f784635565b7f052b498bc191  MANIFEST.sha256" | sha256sum -c
+          sha256sum -c MANIFEST.sha256
+      - name: Install THRML, JAX CPU, kernels extra, and this package
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,cpu,kernels]"
+      - name: NDS parity against bench-kit fixtures
+        env:
+          UNSGA3_BENCH_KIT: ${{ github.workspace }}/bench-kit
+          JAX_PLATFORMS: cpu
+        run: |
+          set -euo pipefail
+          python -m pytest -v tests/test_bench_kit_parity.py
+          python benchmarks/bench_kit/run_parity.py --kit "$UNSGA3_BENCH_KIT" --require-cases 148
+      - name: Small-N results smoke
+        env:
+          UNSGA3_BENCH_KIT: ${{ github.workspace }}/bench-kit
+          JAX_PLATFORMS: cpu
+        run: |
+          set -euo pipefail
+          python benchmarks/bench_kit/run_results.py --kit "$UNSGA3_BENCH_KIT" --backend loop --smoke --out /tmp/bench-kit-smoke.json
+          python bench-kit/tools/kit_check.py results /tmp/bench-kit-smoke.json
