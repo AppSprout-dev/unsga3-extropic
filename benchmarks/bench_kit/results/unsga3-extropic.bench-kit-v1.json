@@ -1,0 +1,70 @@
+{
+  "port": "unsga3-extropic",
+  "port_sha": "9eeef98459e340fe4e2530bf27803d1c395f6dd1",
+  "kit_tag": "bench-kit-v1",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor; hostname=cursor; this run is not the reference machine DESKTOP-ELN7SGD",
+    "cores": 4,
+    "ram": "16387336 kB",
+    "os": "Ubuntu 24.04.5 LTS"
+  },
+  "toolchain": {
+    "python": "3.12.3",
+    "numpy": "2.5.5",
+    "backend": "loop",
+    "kit_commit": "e1d54a770483606444bb3991fe0a2aa533bad1a6",
+    "numba": "0.68.1"
+  },
+  "cells": [
+    {
+      "fixture": "bench_m3_n100",
+      "runs": 12,
+      "median_ns": 1300949.5,
+      "min_ns": 1289862,
+      "max_ns": 1344392,
+      "p25_ns": 1297331.25,
+      "p75_ns": 1307141.75,
+      "limiter": "cpu"
+    },
+    {
+      "fixture": "bench_m3_n1000",
+      "runs": 12,
+      "median_ns": 56698339.5,
+      "min_ns": 56627783,
+      "max_ns": 57211425,
+      "p25_ns": 56678200.5,
+      "p75_ns": 56739803.75,
+      "limiter": "cpu"
+    },
+    {
+      "fixture": "bench_m3_n5000",
+      "runs": 12,
+      "median_ns": 1256987603,
+      "min_ns": 1256058396,
+      "max_ns": 1259002670,
+      "p25_ns": 1256794722,
+      "p75_ns": 1257648378.75,
+      "limiter": "cpu"
+    }
+  ],
+  "parity": {
+    "cases": 148,
+    "match": 0,
+    "mismatch": 3,
+    "pending": 145,
+    "exceptions": [
+      {
+        "case": "equal_cv",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      },
+      {
+        "case": "nan_objectives",
+        "reason": "NaN handling differs from C#. C# `ComparePareto` orders a NaN coordinate strictly worse than any non-NaN value. Extropic uses IEEE comparisons (`<=` / `<` with the slack): a NaN comparison is false, so a NaN row does not dominate a finite row and a finite row does not dominate a NaN row. See `src/unsga3_extropic/kernels/nondominated.py`."
+      },
+      {
+        "case": "normalization_feasible_beats_infeasible",
+        "reason": "Constraint violations are ignored. `_fronts` and `nondominated_mask` take objective rows only; they do not read the fixture's constraint-violation column. C# `CompareConstraintDominated` uses that column."
+      }
+    ]
+  }
+}
