@@ -1,6 +1,6 @@
 {
   "port": "unsga3-extropic",
-  "port_sha": "15867987abf564ccbf5c38bd7a48402e1d3cda73",
+  "port_sha": "863fcc92503198cdc0661877f7d3876b49bd7f56",
   "kit_tag": "bench-kit-v1.1",
   "machine": {
     "cpu": "Intel(R) Xeon(R) Processor; hostname=cursor; this run is not the reference machine DESKTOP-ELN7SGD",
@@ -13,37 +13,38 @@
     "numpy": "2.5.5",
     "backend": "loop",
     "kit_commit": "677b15b9d50d5a083277a5178518d5e4d932a285",
-    "numba": "0.68.1"
+    "numba": "0.68.1",
+    "notes": "feasible-subset parity on declared constraint-violation cases: checked=134 matched=134 skipped_no_feasible=equal_cv,nan_cv excluded_nan=none"
   },
   "cells": [
     {
       "fixture": "bench_m3_n100",
       "runs": 12,
-      "median_ns": 1297565,
-      "min_ns": 1278188,
-      "max_ns": 1334568,
-      "p25_ns": 1284757,
-      "p75_ns": 1302172.5,
+      "median_ns": 1297875,
+      "min_ns": 1286343,
+      "max_ns": 1392670,
+      "p25_ns": 1291340.75,
+      "p75_ns": 1308429,
       "limiter": "cpu"
     },
     {
       "fixture": "bench_m3_n1000",
       "runs": 12,
-      "median_ns": 57382675.5,
-      "min_ns": 57317567,
-      "max_ns": 57503309,
-      "p25_ns": 57360689.75,
-      "p75_ns": 57410204.75,
+      "median_ns": 57075797,
+      "min_ns": 56955718,
+      "max_ns": 57945969,
+      "p25_ns": 57042631.25,
+      "p75_ns": 57137954.5,
       "limiter": "cpu"
     },
     {
       "fixture": "bench_m3_n5000",
       "runs": 12,
-      "median_ns": 1245837780,
-      "min_ns": 1244131480,
-      "max_ns": 1272275808,
-      "p25_ns": 1245170423.25,
-      "p75_ns": 1246470649,
+      "median_ns": 1239385054,
+      "min_ns": 1238562583,
+      "max_ns": 1243866764,
+      "p25_ns": 1239131559,
+      "p75_ns": 1239778883.25,
       "limiter": "cpu"
     }
   ],
