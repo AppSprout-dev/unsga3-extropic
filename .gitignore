@@ -11,7 +11,7 @@ benchmarks/**/artifacts/
 *.npy
 # Sibling checkout used only to score fronts. Not part of this package.
 unsga3-bend/
-# Sibling checkout of AppSprout-dev/unsga3-bench-kit at tag bench-kit-v1.
+# Sibling checkout of AppSprout-dev/unsga3-bench-kit at tag bench-kit-v1.1.
 .bench-kit
 .bench-kit/
 bench-kit

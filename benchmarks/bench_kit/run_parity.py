@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run bench-kit nds/v1 parity against this Extropic port.
 
-Requires a checkout of AppSprout-dev/unsga3-bench-kit at tag bench-kit-v1.
+Requires a checkout of AppSprout-dev/unsga3-bench-kit at tag bench-kit-v1.1.
 Set UNSGA3_BENCH_KIT or pass --kit.
 """
 
@@ -70,8 +70,12 @@ def main(argv: list[str] | None = None) -> int:
         f"cases={summary['cases']} match={summary['match']} "
         f"mismatch={summary['mismatch']} pending={summary['pending']} "
         f"exceptions={len(summary['exceptions'])} "
+        f"ordered_front_matches={summary['ordered_front_matches']} "
+        f"rank_matches={summary['rank_matches']} "
         f"backends={','.join(summary['backends'])}"
     )
+    for backend, count in summary["front0_matches"].items():
+        print(f"front0_golden_matches: {backend}={count}/{summary['cases']}")
     for item in summary["exceptions"]:
         print(f"exception: {item['case']}: {item['reason']}")
     if args.json_out is not None:

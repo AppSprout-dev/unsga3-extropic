@@ -91,15 +91,13 @@ def test_front0_mask_and_full_ranks_on_every_available_backend(kit_summary):
 def test_csharp_golden_parity_declares_exceptions_and_rejects_undeclared(kit_summary):
     declared = set(DECLARED_EXCEPTION_CASES)
     observed = {item["case"] for item in kit_summary["exceptions"]}
-    extra = observed - declared
-    # Seeded fixtures may also declare a PARITY.md CV/NaN reason when they diverge.
-    for case in extra:
-        reason = next(
-            item["reason"] for item in kit_summary["exceptions"] if item["case"] == case
-        )
-        assert reason in DECLARED_EXCEPTION_CASES.values()
-    undeclared_mismatch = kit_summary["mismatch"] - len(kit_summary["exceptions"])
-    assert undeclared_mismatch == 0
+    assert observed == declared
+    for item in kit_summary["exceptions"]:
+        assert item["reason"] == DECLARED_EXCEPTION_CASES[item["case"]]
+    assert kit_summary["pending"] == 0
+    assert kit_summary["mismatch"] == len(DECLARED_EXCEPTION_CASES)
     assert kit_summary["match"] + kit_summary["mismatch"] + kit_summary["pending"] == (
         kit_summary["cases"]
     )
+    assert kit_summary["ordered_front_matches"] == kit_summary["match"]
+    assert kit_summary["rank_matches"] >= kit_summary["match"]

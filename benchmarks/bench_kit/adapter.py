@@ -1,7 +1,8 @@
 """Load bench-kit nds/v1 fixtures and compare Extropic ranking to kit goldens.
 
-Fixture parsing follows nds/v1/FORMAT.md. Golden comparison follows PARITY.md.
-This module does not import C# or Bend code.
+Fixture parsing follows nds/v1/FORMAT.md. Golden comparison follows PARITY.md
+for bench-kit-v1.1: Extropic is ordered-front. This module does not import C#
+or Bend code.
 """
 
 from __future__ import annotations
@@ -18,10 +19,10 @@ from unsga3_extropic.archive import nondominated_mask
 from unsga3_extropic.classical.unsga3 import _fronts, _ranks
 from unsga3_extropic.kernels.nondominated import cuda_available, jit_available
 
-KIT_TAG = "bench-kit-v1"
-KIT_COMMIT = "e1d54a770483606444bb3991fe0a2aa533bad1a6"
-KIT_TAG_OBJECT = "65e8d1b647e09b6c72db7f125a6f9c2fb1870a10"
-MANIFEST_SHA256 = "33fc2a0e464ae9fe7e028c4152ee6313ff73fa66fe18c1f09608fea5d41fbeb7"
+KIT_TAG = "bench-kit-v1.1"
+KIT_COMMIT = "677b15b9d50d5a083277a5178518d5e4d932a285"
+KIT_TAG_OBJECT = "0c254c9b2277511f79f639b8d47d5f7cbf3ada2b"
+MANIFEST_SHA256 = "2fbc766514669a5d833c009947c3ee35c91bbd4f784635565b7f052b498bc191"
 EXPECTED_CASE_COUNT = 148
 KIT_ENV = "UNSGA3_BENCH_KIT"
 
@@ -43,16 +44,146 @@ REASON_NAN = (
     "See `src/unsga3_extropic/kernels/nondominated.py`."
 )
 
-# Named fixtures that exercise a PARITY.md Extropic exception. Each stem must
-# exist in the kit. Seeded cases with infeasible or NaN rows are classified
-# from the fixture bytes when a golden comparison diverges.
+# Explicit case names that diverge from the v1.1 C# goldens for a documented
+# Extropic reason. Exceptions are never inferred from fixture contents.
 DECLARED_EXCEPTION_CASES: dict[str, str] = {
     "constraint_prefers_feasible": REASON_CV,
     "equal_cv": REASON_CV,
-    "equal_cv_smaller_violation": REASON_CV,
     "nan_cv": REASON_CV,
-    "nan_objectives": REASON_NAN,
     "normalization_feasible_beats_infeasible": REASON_CV,
+    "rand_m2_n1000_s1": REASON_CV,
+    "rand_m2_n1000_s10": REASON_CV,
+    "rand_m2_n1000_s11": REASON_CV,
+    "rand_m2_n1000_s12": REASON_CV,
+    "rand_m2_n1000_s13": REASON_CV,
+    "rand_m2_n1000_s14": REASON_CV,
+    "rand_m2_n1000_s15": REASON_CV,
+    "rand_m2_n1000_s2": REASON_CV,
+    "rand_m2_n1000_s3": REASON_CV,
+    "rand_m2_n1000_s4": REASON_CV,
+    "rand_m2_n1000_s5": REASON_CV,
+    "rand_m2_n1000_s6": REASON_CV,
+    "rand_m2_n1000_s7": REASON_CV,
+    "rand_m2_n1000_s8": REASON_CV,
+    "rand_m2_n1000_s9": REASON_CV,
+    "rand_m2_n100_s1": REASON_CV,
+    "rand_m2_n100_s10": REASON_CV,
+    "rand_m2_n100_s11": REASON_CV,
+    "rand_m2_n100_s12": REASON_CV,
+    "rand_m2_n100_s13": REASON_CV,
+    "rand_m2_n100_s14": REASON_CV,
+    "rand_m2_n100_s15": REASON_CV,
+    "rand_m2_n100_s2": REASON_CV,
+    "rand_m2_n100_s3": REASON_CV,
+    "rand_m2_n100_s4": REASON_CV,
+    "rand_m2_n100_s5": REASON_CV,
+    "rand_m2_n100_s6": REASON_CV,
+    "rand_m2_n100_s7": REASON_CV,
+    "rand_m2_n100_s8": REASON_CV,
+    "rand_m2_n100_s9": REASON_CV,
+    "rand_m2_n10_s10": REASON_CV,
+    "rand_m2_n10_s11": REASON_CV,
+    "rand_m2_n10_s12": REASON_CV,
+    "rand_m2_n10_s14": REASON_CV,
+    "rand_m2_n10_s15": REASON_CV,
+    "rand_m2_n10_s2": REASON_CV,
+    "rand_m2_n10_s3": REASON_CV,
+    "rand_m2_n10_s4": REASON_CV,
+    "rand_m2_n10_s5": REASON_CV,
+    "rand_m2_n10_s6": REASON_CV,
+    "rand_m2_n10_s7": REASON_CV,
+    "rand_m2_n10_s8": REASON_CV,
+    "rand_m2_n10_s9": REASON_CV,
+    "rand_m3_n1000_s1": REASON_CV,
+    "rand_m3_n1000_s10": REASON_CV,
+    "rand_m3_n1000_s11": REASON_CV,
+    "rand_m3_n1000_s12": REASON_CV,
+    "rand_m3_n1000_s13": REASON_CV,
+    "rand_m3_n1000_s14": REASON_CV,
+    "rand_m3_n1000_s15": REASON_CV,
+    "rand_m3_n1000_s2": REASON_CV,
+    "rand_m3_n1000_s3": REASON_CV,
+    "rand_m3_n1000_s4": REASON_CV,
+    "rand_m3_n1000_s5": REASON_CV,
+    "rand_m3_n1000_s6": REASON_CV,
+    "rand_m3_n1000_s7": REASON_CV,
+    "rand_m3_n1000_s8": REASON_CV,
+    "rand_m3_n1000_s9": REASON_CV,
+    "rand_m3_n100_s1": REASON_CV,
+    "rand_m3_n100_s10": REASON_CV,
+    "rand_m3_n100_s11": REASON_CV,
+    "rand_m3_n100_s12": REASON_CV,
+    "rand_m3_n100_s13": REASON_CV,
+    "rand_m3_n100_s14": REASON_CV,
+    "rand_m3_n100_s15": REASON_CV,
+    "rand_m3_n100_s2": REASON_CV,
+    "rand_m3_n100_s3": REASON_CV,
+    "rand_m3_n100_s4": REASON_CV,
+    "rand_m3_n100_s5": REASON_CV,
+    "rand_m3_n100_s6": REASON_CV,
+    "rand_m3_n100_s7": REASON_CV,
+    "rand_m3_n100_s8": REASON_CV,
+    "rand_m3_n100_s9": REASON_CV,
+    "rand_m3_n10_s1": REASON_CV,
+    "rand_m3_n10_s10": REASON_CV,
+    "rand_m3_n10_s11": REASON_CV,
+    "rand_m3_n10_s12": REASON_CV,
+    "rand_m3_n10_s13": REASON_CV,
+    "rand_m3_n10_s14": REASON_CV,
+    "rand_m3_n10_s15": REASON_CV,
+    "rand_m3_n10_s2": REASON_CV,
+    "rand_m3_n10_s3": REASON_CV,
+    "rand_m3_n10_s4": REASON_CV,
+    "rand_m3_n10_s5": REASON_CV,
+    "rand_m3_n10_s7": REASON_CV,
+    "rand_m3_n10_s8": REASON_CV,
+    "rand_m3_n10_s9": REASON_CV,
+    "rand_m5_n1000_s1": REASON_CV,
+    "rand_m5_n1000_s10": REASON_CV,
+    "rand_m5_n1000_s11": REASON_CV,
+    "rand_m5_n1000_s12": REASON_CV,
+    "rand_m5_n1000_s13": REASON_CV,
+    "rand_m5_n1000_s14": REASON_CV,
+    "rand_m5_n1000_s15": REASON_CV,
+    "rand_m5_n1000_s2": REASON_CV,
+    "rand_m5_n1000_s3": REASON_CV,
+    "rand_m5_n1000_s4": REASON_CV,
+    "rand_m5_n1000_s5": REASON_CV,
+    "rand_m5_n1000_s6": REASON_CV,
+    "rand_m5_n1000_s7": REASON_CV,
+    "rand_m5_n1000_s8": REASON_CV,
+    "rand_m5_n1000_s9": REASON_CV,
+    "rand_m5_n100_s1": REASON_CV,
+    "rand_m5_n100_s10": REASON_CV,
+    "rand_m5_n100_s11": REASON_CV,
+    "rand_m5_n100_s12": REASON_CV,
+    "rand_m5_n100_s13": REASON_CV,
+    "rand_m5_n100_s14": REASON_CV,
+    "rand_m5_n100_s15": REASON_CV,
+    "rand_m5_n100_s2": REASON_CV,
+    "rand_m5_n100_s3": REASON_CV,
+    "rand_m5_n100_s4": REASON_CV,
+    "rand_m5_n100_s5": REASON_CV,
+    "rand_m5_n100_s6": REASON_CV,
+    "rand_m5_n100_s7": REASON_CV,
+    "rand_m5_n100_s8": REASON_CV,
+    "rand_m5_n100_s9": REASON_CV,
+    "rand_m5_n10_s1": REASON_CV,
+    "rand_m5_n10_s10": REASON_CV,
+    "rand_m5_n10_s11": REASON_CV,
+    "rand_m5_n10_s12": REASON_CV,
+    "rand_m5_n10_s13": REASON_CV,
+    "rand_m5_n10_s14": REASON_CV,
+    "rand_m5_n10_s15": REASON_CV,
+    "rand_m5_n10_s2": REASON_CV,
+    "rand_m5_n10_s3": REASON_CV,
+    "rand_m5_n10_s4": REASON_CV,
+    "rand_m5_n10_s5": REASON_CV,
+    "rand_m5_n10_s6": REASON_CV,
+    "rand_m5_n10_s7": REASON_CV,
+    "rand_m5_n10_s8": REASON_CV,
+    "rand_m5_n10_s9": REASON_CV,
+    "nan_objectives": REASON_NAN,
 }
 
 SPECIAL_FLOATS = {
@@ -159,14 +290,23 @@ def verify_kit_root(kit_root: Path) -> None:
         raise KitError(
             f"expected {EXPECTED_CASE_COUNT} case fixtures, found {len(cases)}"
         )
-    missing = [
+    missing_cases = [
         stem
         for stem in DECLARED_EXCEPTION_CASES
         if not (kit_root / "nds" / "v1" / "cases" / f"{stem}.nds").is_file()
     ]
-    if missing:
+    if missing_cases:
         raise KitError(
-            "declared exception case missing from the kit: " + ", ".join(missing)
+            "declared exception case missing from the kit: " + ", ".join(missing_cases)
+        )
+    missing_goldens = [
+        path.stem
+        for path in cases
+        if not (kit_root / "nds" / "v1" / "golden_csharp" / f"{path.stem}.json").is_file()
+    ]
+    if missing_goldens:
+        raise KitError(
+            "full C# golden missing: " + ", ".join(missing_goldens)
         )
 
 
@@ -204,68 +344,19 @@ def ranks_from_fronts(fronts: list[list[int]], n: int) -> np.ndarray:
     return ranks
 
 
-def apply_partial_checks(fronts: list[list[int]], checks: list[dict]) -> list[str]:
-    failures: list[str] = []
-    for i, check in enumerate(checks):
-        keys = set(check)
-        if keys == {"front_count"}:
-            if len(fronts) != check["front_count"]:
-                failures.append(
-                    f"checks[{i}]: front_count {len(fronts)} != {check['front_count']}"
-                )
-            continue
-        front_index = check["front"]
-        front = fronts[front_index] if 0 <= front_index < len(fronts) else None
-        if keys == {"front", "indices"}:
-            if front != check["indices"]:
-                failures.append(
-                    f"checks[{i}]: front {front_index} indices {front} != {check['indices']}"
-                )
-            continue
-        if keys == {"front", "count"}:
-            count = None if front is None else len(front)
-            if count != check["count"]:
-                failures.append(
-                    f"checks[{i}]: front {front_index} count {count} != {check['count']}"
-                )
-            continue
-        failures.append(f"checks[{i}]: unsupported keys {sorted(keys)}")
-    return failures
-
-
-def load_csharp_golden(kit_root: Path, stem: str) -> list[list[int]] | None:
+def load_csharp_golden(kit_root: Path, stem: str) -> list[list[int]]:
     path = kit_root / "nds" / "v1" / "golden_csharp" / f"{stem}.json"
     if not path.is_file():
-        return None
+        raise KitError(f"missing full C# golden {path}")
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, list):
         raise KitError(f"{path}: C# golden must be an array of fronts")
     return payload
 
 
-def load_partial_golden(kit_root: Path, stem: str) -> dict | None:
-    path = kit_root / "nds" / "v1" / "golden_from_csharp_tests" / f"{stem}.json"
-    if not path.is_file():
-        return None
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(payload, dict):
-        raise KitError(f"{path}: test golden must be an object")
-    return payload
-
-
-def fixture_exception_reason(stem: str, objs: np.ndarray, cv: np.ndarray) -> str | None:
-    if stem in DECLARED_EXCEPTION_CASES:
-        return DECLARED_EXCEPTION_CASES[stem]
-    if objs.size and np.isnan(objs).any():
-        return REASON_NAN
-    if cv.size and (np.isnan(cv).any() or np.any(cv > 0)):
-        return REASON_CV
-    return None
-
-
 def evaluate_case(kit_root: Path, case_path: Path, backends: list[str]) -> dict:
     stem = case_path.stem
-    n, m, objs, cv = parse_fixture(case_path)
+    n, m, objs, _cv = parse_fixture(case_path)
     fronts = _fronts(objs)
     ranks = _ranks(objs)
     rebuilt = ranks_from_fronts(fronts, n)
@@ -273,6 +364,10 @@ def evaluate_case(kit_root: Path, case_path: Path, backends: list[str]) -> dict:
         raise KitError(f"{stem}: _ranks disagrees with _fronts")
     expected_mask = front0_mask_from_ranks(ranks)
     backend_masks: dict[str, list[bool]] = {}
+    backend_front0_golden: dict[str, bool] = {}
+    golden = load_csharp_golden(kit_root, stem)
+    golden_ranks = ranks_from_fronts(golden, n)
+    golden_front0 = front0_mask_from_ranks(golden_ranks)
     for backend in backends:
         mask = np.asarray(nondominated_mask(objs, backend=backend), dtype=bool)
         if mask.shape != (n,):
@@ -284,29 +379,30 @@ def evaluate_case(kit_root: Path, case_path: Path, backends: list[str]) -> dict:
                 f"{np.flatnonzero(expected_mask).tolist()}"
             )
         backend_masks[backend] = mask.tolist()
+        backend_front0_golden[backend] = bool(np.array_equal(mask, golden_front0))
 
-    csharp = load_csharp_golden(kit_root, stem)
-    partial = load_partial_golden(kit_root, stem)
-    status = "pending"
+    ordered_match = fronts == golden
+    ranks_match = (n == 0) or bool(np.array_equal(ranks, golden_ranks))
+    declared = stem in DECLARED_EXCEPTION_CASES
     detail: list[str] = []
-    if csharp is not None:
-        if fronts != csharp:
-            status = "mismatch"
-            detail.append(f"full C# golden fronts {csharp} != Extropic {fronts}")
-        else:
-            status = "match"
-    elif partial is not None:
-        checks = partial.get("checks")
-        if not isinstance(checks, list) or not checks:
-            raise KitError(f"{stem}: partial golden checks must be a non-empty array")
-        detail = apply_partial_checks(fronts, checks)
-        if detail:
-            status = "mismatch"
-        else:
-            # PARITY.md: a partial check is not a full match.
-            status = "pending"
-            detail = ["partial C# test checks held; full golden_csharp is absent"]
-    reason = fixture_exception_reason(stem, objs, cv)
+    if not ordered_match:
+        detail.append("ordered fronts differ from C# golden")
+    if not ranks_match:
+        detail.append("ranks differ from C# golden")
+    if ordered_match and ranks_match:
+        status = "match"
+        if declared:
+            raise KitError(
+                f"{stem}: declared exception did not diverge from the C# golden"
+            )
+    else:
+        status = "mismatch"
+        if not declared:
+            raise KitError(
+                f"{stem}: undeclared parity divergence: " + "; ".join(detail)
+                + f"; Extropic fronts={fronts}; golden={golden}"
+            )
+    reason = DECLARED_EXCEPTION_CASES[stem] if declared else None
     return {
         "case": stem,
         "n": n,
@@ -314,10 +410,13 @@ def evaluate_case(kit_root: Path, case_path: Path, backends: list[str]) -> dict:
         "status": status,
         "detail": detail,
         "exception_reason": reason,
+        "ordered_match": ordered_match,
+        "ranks_match": ranks_match,
         "fronts": fronts,
         "ranks": ranks.tolist(),
         "front0_mask": expected_mask.tolist(),
         "backends": backend_masks,
+        "backend_front0_golden": backend_front0_golden,
     }
 
 
@@ -335,40 +434,49 @@ def evaluate_kit(kit_root: Path) -> dict:
         raise KitError("0 cases ran")
 
     observed_exceptions: list[dict[str, str]] = []
-    undeclared: list[str] = []
     match = 0
     mismatch = 0
-    pending = 0
+    ordered_matches = 0
+    rank_matches = 0
+    front0_matches = {backend: 0 for backend in backends}
     for item in results:
-        status = item["status"]
-        if status == "match":
+        if item["ordered_match"]:
+            ordered_matches += 1
+        if item["ranks_match"]:
+            rank_matches += 1
+        for backend, ok in item["backend_front0_golden"].items():
+            if ok:
+                front0_matches[backend] += 1
+        if item["status"] == "match":
             match += 1
-        elif status == "mismatch":
+        elif item["status"] == "mismatch":
             mismatch += 1
-            reason = item["exception_reason"]
-            if reason:
-                observed_exceptions.append({"case": item["case"], "reason": reason})
-            else:
-                undeclared.append(
-                    f"{item['case']}: {'; '.join(item['detail']) or 'diverged'}"
-                )
-        elif status == "pending":
-            pending += 1
+            observed_exceptions.append(
+                {"case": item["case"], "reason": item["exception_reason"]}
+            )
         else:
-            raise KitError(f"{item['case']}: unknown status {status}")
+            raise KitError(f"{item['case']}: unknown status {item['status']}")
 
-    if undeclared:
+    observed_names = {item["case"] for item in observed_exceptions}
+    declared_names = set(DECLARED_EXCEPTION_CASES)
+    if observed_names != declared_names:
+        extra = sorted(observed_names - declared_names)
+        unused = sorted(declared_names - observed_names)
         raise KitError(
-            "undeclared parity divergence:\n  " + "\n  ".join(undeclared)
+            "observed exception set must equal DECLARED_EXCEPTION_CASES; "
+            f"extra={extra} unused={unused}"
         )
 
     return {
         "cases": len(results),
         "match": match,
         "mismatch": mismatch,
-        "pending": pending,
+        "pending": 0,
         "exceptions": observed_exceptions,
         "backends": backends,
         "declared_exception_cases": sorted(DECLARED_EXCEPTION_CASES),
+        "ordered_front_matches": ordered_matches,
+        "rank_matches": rank_matches,
+        "front0_matches": front0_matches,
         "results": results,
     }

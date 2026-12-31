@@ -85,18 +85,18 @@ python benchmarks/run_nd_kernel.py --out /tmp/nd_kernel.md
 
 `jit` needs the optional `kernels` extra (`pip install -e '.[kernels]'`). `cuda` is skipped when no GPU is present. CI does not run this command.
 
-## Shared bench kit (`bench-kit-v1`)
+## Shared bench kit (`bench-kit-v1.1`)
 
-Parity and timing against [AppSprout-dev/unsga3-bench-kit](https://github.com/AppSprout-dev/unsga3-bench-kit) tag `bench-kit-v1` (commit `e1d54a770483606444bb3991fe0a2aa533bad1a6`). The adapter lives in [`bench_kit/`](bench_kit/). It reads `nds/v1` fixtures, compares raw `nondominated_mask` values and `_fronts` / `_ranks`, and does not use `Archive.nondominated`. `.github/workflows/bench-kit.yml` pins the tag, checks `MANIFEST.sha256`, runs the 148 parity cases, and smokes `bench_m3_n100`.
+Parity and timing against [AppSprout-dev/unsga3-bench-kit](https://github.com/AppSprout-dev/unsga3-bench-kit) tag `bench-kit-v1.1` (commit `677b15b9d50d5a083277a5178518d5e4d932a285`). The adapter lives in [`bench_kit/`](bench_kit/). It reads `nds/v1` fixtures, compares ordered fronts and ranks from `_fronts` / `_ranks` to the full C# goldens, checks raw `nondominated_mask` front 0 on each available backend, and does not use `Archive.nondominated`. Extropic is ordered-front. Exceptions are declared only by explicit case name in `DECLARED_EXCEPTION_CASES`. `.github/workflows/bench-kit.yml` pins the tag, checks `MANIFEST.sha256`, runs the 148 parity cases, and smokes `bench_m3_n100`.
 
 ```bash
-git clone --branch bench-kit-v1 https://github.com/AppSprout-dev/unsga3-bench-kit.git .bench-kit
+git clone --branch bench-kit-v1.1 https://github.com/AppSprout-dev/unsga3-bench-kit.git .bench-kit
 export UNSGA3_BENCH_KIT=$PWD/.bench-kit
 python benchmarks/bench_kit/run_parity.py --kit "$UNSGA3_BENCH_KIT"
-python benchmarks/bench_kit/run_results.py --kit "$UNSGA3_BENCH_KIT" --backend loop --out /tmp/unsga3-extropic-bench-kit-v1.json
+python benchmarks/bench_kit/run_results.py --kit "$UNSGA3_BENCH_KIT" --backend loop --out /tmp/unsga3-extropic-bench-kit-v1.1.json
 ```
 
-The committed results file [`bench_kit/results/unsga3-extropic.bench-kit-v1.json`](bench_kit/results/unsga3-extropic.bench-kit-v1.json) was measured on this Cloud Agent VM (`hostname=cursor`). That machine is not the reference machine `DESKTOP-ELN7SGD`. Speed tables may compare only results from the same machine and the same kit tag.
+The committed results file [`bench_kit/results/unsga3-extropic.bench-kit-v1.1.json`](bench_kit/results/unsga3-extropic.bench-kit-v1.1.json) was measured on this Cloud Agent VM (`hostname=cursor`). That machine is not the reference machine `DESKTOP-ELN7SGD`. Speed tables may compare only results from the same machine and the same kit tag.
 
 Jason, to record the reference numbers on `DESKTOP-ELN7SGD`:
 
@@ -105,8 +105,8 @@ git clone https://github.com/AppSprout-dev/unsga3-extropic.git
 cd unsga3-extropic
 git checkout <port-sha>
 python -m pip install -e ".[dev,cpu,kernels]"
-git clone --branch bench-kit-v1 https://github.com/AppSprout-dev/unsga3-bench-kit.git .bench-kit
-python benchmarks/bench_kit/run_results.py --kit .bench-kit --backend loop --out benchmarks/bench_kit/results/unsga3-extropic.bench-kit-v1.DESKTOP-ELN7SGD.json
+git clone --branch bench-kit-v1.1 https://github.com/AppSprout-dev/unsga3-bench-kit.git .bench-kit
+python benchmarks/bench_kit/run_results.py --kit .bench-kit --backend loop --out benchmarks/bench_kit/results/unsga3-extropic.bench-kit-v1.1.DESKTOP-ELN7SGD.json
 ```
 
 Use the same `--backend` names PROTOCOL.md lists (`loop`, `tiled`, `jit`, `jit_parallel`, `cuda`). `cuda` needs a GPU.
